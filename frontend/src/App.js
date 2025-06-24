@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import './App.css';
+import React, { useState } from "react";
+import "./App.css";
 
 function App() {
   const [patients, setPatients] = useState([]);
   const [formData, setFormData] = useState({
-    name: '',
-    age: '',
-    weight: ''
+    name: "",
+    age: "",
+    weight: "",
   });
 
   const handleSubmit = (e) => {
@@ -15,17 +15,17 @@ function App() {
       const newPatient = {
         id: Date.now(),
         ...formData,
-        dosage: parseFloat(formData.weight) * 0.5
+        dosage: parseFloat(formData.weight) * 0.5,
       };
       setPatients([...patients, newPatient]);
-      setFormData({ name: '', age: '', weight: '' });
+      setFormData({ name: "", age: "", weight: "" });
     }
   };
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
@@ -84,12 +84,14 @@ function App() {
               <p>No patients added yet. Add a patient above!</p>
             ) : (
               <div className="patients-list">
-                {patients.map(patient => (
+                {patients.map((patient) => (
                   <div key={patient.id} className="patient-card">
                     <h3>{patient.name}</h3>
                     <p>Age: {patient.age}</p>
                     <p>Weight: {patient.weight} kg</p>
-                    <p><strong>Recommended Dosage: {patient.dosage} mg</strong></p>
+                    <p>
+                      <strong>Recommended Dosage: {patient.dosage} mg</strong>
+                    </p>
                   </div>
                 ))}
               </div>

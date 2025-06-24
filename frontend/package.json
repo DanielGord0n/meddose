@@ -2,7 +2,8 @@
   "name": "aptamer-frontend",
   "version": "1.0.0",
   "description": "Frontend for Aptamer Therapeutic Platform",
-  "private": true,  "dependencies": {
+  "private": true,
+  "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",

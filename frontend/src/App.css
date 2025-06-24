@@ -29,14 +29,16 @@
   gap: 30px;
 }
 
-.form-section, .patients-section {
+.form-section,
+.patients-section {
   background: #f9f9f9;
   padding: 20px;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.form-section h2, .patients-section h2 {
+.form-section h2,
+.patients-section h2 {
   margin-top: 0;
   color: #333;
 }
@@ -63,11 +65,11 @@
 
 .form-group input:focus {
   outline: none;
-  border-color: #4CAF50;
+  border-color: #4caf50;
 }
 
 button {
-  background-color: #4CAF50;
+  background-color: #4caf50;
   color: white;
   padding: 12px 24px;
   border: none;
@@ -90,7 +92,7 @@ button:hover {
   padding: 15px;
   margin-bottom: 15px;
   border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .patient-card h3 {
@@ -104,7 +106,7 @@ button:hover {
 }
 
 .patient-card p strong {
-  color: #4CAF50;
+  color: #4caf50;
 }
 
 @media (max-width: 768px) {
