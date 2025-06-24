@@ -22,11 +22,13 @@ cd "c:\Users\gordo\Projects\Aptamer\aptamer_therapeutic"
 ## Step 2: MongoDB Setup
 
 ### Install MongoDB
+
 1. Download MongoDB Community Edition for Windows
 2. Install with default settings
 3. MongoDB will run as a Windows service automatically
 
 ### Verify MongoDB Installation
+
 ```powershell
 # Check if MongoDB service is running
 Get-Service -Name MongoDB
@@ -36,6 +38,7 @@ mongosh
 ```
 
 ### Initialize Database
+
 ```powershell
 # Navigate to database init directory
 cd database\init
@@ -114,6 +117,7 @@ The frontend will run on http://localhost:3001
 ## Environment Configuration
 
 ### Backend (.env)
+
 ```
 NODE_ENV=development
 PORT=3000
@@ -123,6 +127,7 @@ ML_SERVICE_URL=http://localhost:8001
 ```
 
 ### ML Service (.env)
+
 ```
 ENVIRONMENT=development
 HOST=0.0.0.0
@@ -132,6 +137,7 @@ LOG_LEVEL=INFO
 ```
 
 ### Frontend (.env)
+
 ```
 REACT_APP_API_URL=http://localhost:3000/api
 REACT_APP_ML_SERVICE_URL=http://localhost:8001
@@ -149,20 +155,24 @@ Run all services at once using the provided script:
 ## Troubleshooting
 
 ### MongoDB Connection Issues
+
 - Ensure MongoDB service is running: `Get-Service -Name MongoDB`
 - Check MongoDB logs in: `C:\Program Files\MongoDB\Server\7.0\log\mongod.log`
 
 ### Port Conflicts
+
 - Backend: Change PORT in backend/.env
 - ML Service: Change PORT in ml-service/.env
 - Frontend: Set PORT environment variable before starting
 
 ### Python Virtual Environment Issues
+
 - Ensure Python is in your PATH
 - Try using `python3` instead of `python`
 - On some systems, use `py` instead of `python`
 
 ### Node.js Issues
+
 - Verify Node.js version: `node --version`
 - Clear npm cache: `npm cache clean --force`
 - Delete node_modules and reinstall: `Remove-Item -Recurse -Force node_modules; npm install`

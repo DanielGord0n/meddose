@@ -55,13 +55,14 @@ aptamer_therapeutic/
 ### Quick Start
 
 1. **Clone and setup:**
+
    ```bash
    git clone <repository-url>
    cd aptamer_therapeutic
-   
+
    # Windows
    setup.bat
-   
+
    # Linux/Mac
    chmod +x setup.sh
    ./setup.sh
@@ -77,11 +78,13 @@ aptamer_therapeutic/
 For development without Docker:
 
 1. **Start databases:**
+
    ```bash
    docker-compose up -d mongodb redis
    ```
 
 2. **Backend development:**
+
    ```bash
    cd backend
    npm install
@@ -90,6 +93,7 @@ For development without Docker:
    ```
 
 3. **Frontend development:**
+
    ```bash
    cd frontend
    npm install
@@ -110,44 +114,53 @@ For development without Docker:
 ### Backend API
 
 **Authentication:**
+
 - `POST /api/auth/login` - User login
 - `POST /api/auth/register` - User registration
 - `GET /api/auth/me` - Get current user
 
 **Patients:**
+
 - `GET /api/patients` - List patients
 - `POST /api/patients` - Create patient
 - `GET /api/patients/:id` - Get patient details
 - `PUT /api/patients/:id` - Update patient
 
 **Dosage:**
+
 - `POST /api/dosage/recommend` - Get dosage recommendation
 - `GET /api/dosage/history/:patientId` - Get dosage history
 
 **Treatments:**
+
 - `GET /api/treatments/:patientId` - Get treatments for patient
 - `PUT /api/treatments/:id/status` - Update treatment status
 
 ### ML Service API
 
 **Health:**
+
 - `GET /health` - Health check
 - `GET /health/detailed` - Detailed health check
 
 **Prediction:**
+
 - `POST /predict/dosage` - Predict optimal dosage
 - `POST /predict/dosage/batch` - Batch dosage prediction
 
 **Analysis:**
+
 - `POST /analyze/genetics` - Genetic compatibility analysis
 
 **Models:**
+
 - `GET /models/status` - Model status information
 - `GET /models/performance` - Model performance metrics
 
 ## Data Models
 
 ### Patient Schema
+
 ```javascript
 {
   patientId: String,
@@ -174,6 +187,7 @@ For development without Docker:
 ```
 
 ### Treatment Schema
+
 ```javascript
 {
   treatmentId: String,
@@ -199,6 +213,7 @@ For development without Docker:
 ## Testing
 
 ### Backend Tests
+
 ```bash
 cd backend
 npm test
@@ -206,6 +221,7 @@ npm run test:watch
 ```
 
 ### Frontend Tests
+
 ```bash
 cd frontend
 npm test
@@ -213,6 +229,7 @@ npm run test:coverage
 ```
 
 ### ML Service Tests
+
 ```bash
 cd ml-service
 python -m pytest
@@ -222,6 +239,7 @@ python -m pytest --cov=app
 ## Deployment
 
 ### Production Build
+
 ```bash
 docker-compose -f docker-compose.prod.yml build
 docker-compose -f docker-compose.prod.yml up -d
@@ -230,6 +248,7 @@ docker-compose -f docker-compose.prod.yml up -d
 ### Environment Variables
 
 **Backend (.env):**
+
 ```
 NODE_ENV=production
 MONGODB_URI=mongodb://username:password@host:port/database
@@ -238,12 +257,14 @@ JWT_SECRET=your_secure_jwt_secret
 ```
 
 **Frontend (.env):**
+
 ```
 REACT_APP_API_URL=https://your-api-domain.com
 REACT_APP_WS_URL=wss://your-api-domain.com
 ```
 
 **ML Service (.env):**
+
 ```
 ENVIRONMENT=production
 MONGODB_URI=mongodb://username:password@host:port/database
@@ -253,17 +274,21 @@ MODEL_PATH=/app/models
 ## Monitoring and Logging
 
 ### Log Locations
+
 - Backend: `backend/logs/`
 - ML Service: `ml-service/logs/`
 - Docker logs: `docker-compose logs`
 
 ### Health Checks
+
 - Backend: `GET /api/health`
 - ML Service: `GET /health`
 - Database: `GET /api/health/db`
 
 ### Metrics
+
 Access application metrics at:
+
 - Backend API performance
 - ML model accuracy and latency
 - Database query performance
@@ -272,17 +297,20 @@ Access application metrics at:
 ## Security Considerations
 
 ### Authentication
+
 - JWT-based authentication
 - Password hashing with bcrypt
 - Role-based access control
 
 ### Data Protection
+
 - Input validation and sanitization
 - Rate limiting
 - CORS configuration
 - HTTPS enforcement in production
 
 ### HIPAA Compliance
+
 - Encrypted data storage
 - Audit logging
 - Access controls
@@ -293,17 +321,20 @@ Access application metrics at:
 ### Common Issues
 
 1. **Database Connection Failed:**
+
    ```bash
    docker-compose restart mongodb
    ```
 
 2. **ML Service Not Responding:**
+
    ```bash
    docker-compose logs ml-service
    docker-compose restart ml-service
    ```
 
 3. **Frontend Build Errors:**
+
    ```bash
    cd frontend
    rm -rf node_modules package-lock.json
@@ -317,11 +348,12 @@ Access application metrics at:
 ### Debug Mode
 
 Enable debug logging:
+
 ```bash
 # Backend
 LOG_LEVEL=debug docker-compose up backend
 
-# ML Service  
+# ML Service
 LOG_LEVEL=DEBUG docker-compose up ml-service
 ```
 
@@ -334,6 +366,7 @@ LOG_LEVEL=DEBUG docker-compose up ml-service
 5. Submit a pull request
 
 ### Code Style
+
 - Backend: ESLint configuration
 - Frontend: Prettier + ESLint
 - ML Service: Black + flake8
@@ -342,6 +375,7 @@ LOG_LEVEL=DEBUG docker-compose up ml-service
 ## Support
 
 For technical support:
+
 - Create an issue in the repository
 - Check the troubleshooting guide
 - Review application logs

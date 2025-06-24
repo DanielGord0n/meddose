@@ -40,11 +40,13 @@ This is a **simplified version** designed for easy understanding and development
 5. **Access**: Open http://localhost:3001 for the frontend
 
 **Architecture Documentation:**
+
 - [Simplified Architecture Guide](SIMPLIFIED_ARCHITECTURE.md) - Current simplified implementation
 - [LOCAL_SETUP.md](LOCAL_SETUP.md) - Detailed local development setup
 - [DEVELOPMENT.md](DEVELOPMENT.md) - Full architecture documentation
 
 ### Key Simplifications Made:
+
 - **Frontend**: Single-page React app with local state (no complex routing/state management)
 - **Authentication**: Simplified structure (can be added later)
 - **Database**: No authentication required for local development
@@ -63,17 +65,20 @@ If you prefer Docker:
 ### Quick Start
 
 1. Clone the repository:
+
 ```bash
 git clone <repository-url>
 cd aptamer_therapeutic
 ```
 
 2. Start all services with Docker Compose:
+
 ```bash
 docker-compose up -d
 ```
 
 3. Access the application:
+
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:3001
 - ML Service: http://localhost:8000
@@ -84,6 +89,7 @@ docker-compose up -d
 For local development without Docker:
 
 1. Start MongoDB and Redis locally or use Docker:
+
 ```bash
 docker-compose up -d mongodb redis
 ```
@@ -91,6 +97,7 @@ docker-compose up -d mongodb redis
 2. Start each service in development mode:
 
 **Backend:**
+
 ```bash
 cd backend
 npm install
@@ -98,6 +105,7 @@ npm run dev
 ```
 
 **Frontend:**
+
 ```bash
 cd frontend
 npm install
@@ -105,6 +113,7 @@ npm start
 ```
 
 **ML Service:**
+
 ```bash
 cd ml-service
 pip install -r requirements.txt
@@ -112,6 +121,7 @@ uvicorn main:app --reload --port 8000
 ```
 
 **Notification Service:**
+
 ```bash
 cd notification-service
 npm install
@@ -140,6 +150,7 @@ npm run dev
 ## Data Models
 
 ### Patient
+
 ```javascript
 {
   _id: ObjectId,
@@ -160,6 +171,7 @@ npm run dev
 ```
 
 ### Treatment
+
 ```javascript
 {
   _id: ObjectId,
@@ -207,6 +219,7 @@ npm run test:integration
 
 1. Set production environment variables
 2. Build production images:
+
 ```bash
 docker-compose -f docker-compose.prod.yml build
 ```

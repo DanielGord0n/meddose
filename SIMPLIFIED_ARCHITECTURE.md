@@ -53,24 +53,28 @@ aptamer_therapeutic/
 ## 🎯 What's Been Simplified
 
 ### Frontend (React)
+
 - **Single Page Application**: No complex routing, everything in one view
 - **Material-UI Components**: Clean, professional interface
 - **Local State Management**: Using React useState (no Redux/Context complexity)
 - **Simple API Integration**: Basic fetch calls to backend
 
 ### Backend (Node.js/Express)
+
 - **RESTful API**: Clear endpoints for patients, dosage, treatments
 - **MongoDB Integration**: Mongoose models for data persistence
 - **Basic Authentication Structure**: JWT token system (can be added later)
 - **Health Check Endpoints**: Easy monitoring
 
 ### ML Service (Python/FastAPI)
+
 - **FastAPI Framework**: Modern, fast Python web framework
 - **Health Check**: Basic service monitoring
 - **Dosage Calculation**: Placeholder algorithms ready for ML models
 - **Genetic Analysis**: Structure for future ML implementation
 
 ### Database (MongoDB)
+
 - **Simple Schema**: User, Patient, Treatment models
 - **Sample Data**: Pre-loaded test data for development
 - **No Authentication**: Simplified for local development
@@ -85,16 +89,19 @@ aptamer_therapeutic/
 ## 📱 Current Features
 
 ### Patient Management
+
 - Add new patients with basic information
 - Store genetic markers
 - Calculate simple dosage recommendations
 
 ### Dosage Calculation
+
 - Weight-based calculation (placeholder)
 - Genetic marker consideration
 - Real-time updates
 
 ### Architecture Display
+
 - Shows current service status
 - Displays technology stack
 - Provides service URLs
@@ -102,18 +109,21 @@ aptamer_therapeutic/
 ## 🔧 Development Workflow
 
 ### Frontend Development
+
 ```bash
 cd frontend
 npm start          # Starts development server on port 3001
 ```
 
 ### Backend Development
+
 ```bash
 cd backend
 npm run dev        # Starts server with nodemon on port 3000
 ```
 
 ### ML Service Development
+
 ```bash
 cd ml-service
 python main.py     # Starts FastAPI server on port 8001
@@ -122,12 +132,14 @@ python main.py     # Starts FastAPI server on port 8001
 ## 🌐 API Endpoints
 
 ### Backend (Port 3000)
+
 - `GET /api/health` - Service health check
 - `GET /api/patients` - List all patients
 - `POST /api/patients` - Create new patient
 - `POST /api/dosage/calculate` - Calculate dosage
 
 ### ML Service (Port 8001)
+
 - `GET /health` - Service health check
 - `POST /predict-dosage` - ML-based dosage prediction
 - `POST /analyze-genetics` - Genetic marker analysis
@@ -135,16 +147,19 @@ python main.py     # Starts FastAPI server on port 8001
 ## 📋 Next Steps for Enhancement
 
 ### Phase 1: Core Functionality
+
 1. Connect frontend to backend API
 2. Implement patient CRUD operations
 3. Add basic dosage calculation
 
 ### Phase 2: ML Integration
+
 1. Connect ML service to backend
 2. Implement real genetic analysis
 3. Add treatment tracking
 
 ### Phase 3: Advanced Features
+
 1. User authentication and authorization
 2. Real-time notifications
 3. Advanced analytics dashboard
@@ -152,11 +167,13 @@ python main.py     # Starts FastAPI server on port 8001
 ## 🧪 Testing
 
 ### Sample Data
+
 - Admin user: `admin@aptamer-therapeutics.com` / `admin123`
 - Doctor user: `doctor@aptamer-therapeutics.com` / `doctor123`
 - Sample patients with genetic markers
 
 ### Manual Testing
+
 1. Add a patient through the frontend form
 2. View calculated dosage recommendations
 3. Check service communication through browser network tab
@@ -164,6 +181,7 @@ python main.py     # Starts FastAPI server on port 8001
 ## 🐛 Troubleshooting
 
 ### Common Issues
+
 1. **Port conflicts**: Change ports in `.env` files
 2. **MongoDB not running**: Run `net start MongoDB`
 3. **Dependencies missing**: Run `local-setup.bat` again
