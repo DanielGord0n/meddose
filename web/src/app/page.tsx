@@ -1,58 +1,58 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
+import { useState } from "react";
 
 interface Patient {
-  id: number
-  name: string
-  age: number
-  weight: number
-  dosage?: number
+  id: number;
+  name: string;
+  age: number;
+  weight: number;
+  dosage?: number;
 }
 
 export default function Home() {
-  const [patients, setPatients] = useState<Patient[]>([])
+  const [patients, setPatients] = useState<Patient[]>([]);
   const [formData, setFormData] = useState({
-    name: '',
-    age: '',
-    weight: ''
-  })
-  const [loading, setLoading] = useState(false)
+    name: "",
+    age: "",
+    weight: "",
+  });
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!formData.name || !formData.age || !formData.weight) return
+    e.preventDefault();
+    if (!formData.name || !formData.age || !formData.weight) return;
 
-    setLoading(true)
+    setLoading(true);
 
     try {
       // Call our API to create patient and get AI dosage
-      const response = await fetch('/api/patients', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/patients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: formData.name,
           age: parseInt(formData.age),
-          weight: parseFloat(formData.weight)
-        })
-      })
+          weight: parseFloat(formData.weight),
+        }),
+      });
 
-      const newPatient = await response.json()
-      setPatients([...patients, newPatient])
-      setFormData({ name: '', age: '', weight: '' })
+      const newPatient = await response.json();
+      setPatients([...patients, newPatient]);
+      setFormData({ name: "", age: "", weight: "" });
     } catch (error) {
-      console.error('Error:', error)
+      console.error("Error:", error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
+      [e.target.name]: e.target.value,
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -117,20 +117,27 @@ export default function Home() {
                 disabled={loading}
                 className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Processing...' : 'Add Patient & Calculate Dosage'}
+                {loading ? "Processing..." : "Add Patient & Calculate Dosage"}
               </button>
             </form>
           </div>
 
           {/* Patients List */}
           <div className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-xl font-semibold mb-4">Patients ({patients.length})</h2>
+            <h2 className="text-xl font-semibold mb-4">
+              Patients ({patients.length})
+            </h2>
             {patients.length === 0 ? (
-              <p className="text-gray-500">No patients added yet. Add a patient to get started!</p>
+              <p className="text-gray-500">
+                No patients added yet. Add a patient to get started!
+              </p>
             ) : (
               <div className="space-y-4">
                 {patients.map((patient) => (
-                  <div key={patient.id} className="border border-gray-200 rounded-lg p-4">
+                  <div
+                    key={patient.id}
+                    className="border border-gray-200 rounded-lg p-4"
+                  >
                     <h3 className="font-semibold text-lg">{patient.name}</h3>
                     <p className="text-gray-600">Age: {patient.age} years</p>
                     <p className="text-gray-600">Weight: {patient.weight} kg</p>
@@ -145,5 +152,5 @@ export default function Home() {
         </div>
       </main>
     </div>
-  )
+  );
 }

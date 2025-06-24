@@ -31,17 +31,20 @@ You're absolutely right! Next.js can handle both frontend AND backend. Here's th
 ## 📋 Technology Stack (Simplified)
 
 ### Single Full-Stack Solution:
+
 1. **Next.js** - Handles BOTH frontend AND backend
    - Frontend: React pages and components
    - Backend: API routes (`/api/*`)
    - Built-in optimization and deployment
 
 ### Additional:
+
 2. **React Native Mobile** - Cross-platform mobile app
 3. **Google Gemini API** - AI/ML for dosage calculations
 4. **MongoDB Atlas** - Cloud database (no local setup needed)
 
 ## 🎯 Key Benefits:
+
 - **Much Simpler**: Only ONE codebase for web frontend + backend
 - **No separate servers**: Next.js handles everything
 - **Cloud-first**: MongoDB Atlas (no local database)
@@ -98,6 +101,7 @@ app/api/
 ```
 
 Each `route.ts` file handles HTTP methods:
+
 ```typescript
 // app/api/patients/route.ts
 export async function GET() {
@@ -112,6 +116,7 @@ export async function POST(request: Request) {
 ## 🛠️ Next Steps:
 
 Would you like me to:
+
 1. **Convert to Next.js Full-Stack** - Remove Node.js backend, use Next.js API routes
 2. **Set up Google Gemini API** - Integrate AI for dosage calculations
 3. **Configure MongoDB Atlas** - Cloud database connection
