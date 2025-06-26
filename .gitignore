@@ -230,3 +230,20 @@ dump.rdb
 # Backup files
 *.bak
 *.backup
+
+# Babel and build tools
+babel-loader/
+.babel-cache/
+.cache/
+
+# Expo (React Native)
+.expo/
+.expo-shared/
+web-build/
+
+# Metro bundler (React Native)
+.metro/
+.metro-cache/
+
+# React Native
+.react-native/
