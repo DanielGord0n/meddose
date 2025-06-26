@@ -53,17 +53,25 @@ body {
 }
 
 /* Better contrast for form elements */
-input, textarea, select {
+input,
+textarea,
+select {
   color: #111827 !important;
 }
 
 /* Improve visibility for disabled states */
-button:disabled, input:disabled {
+button:disabled,
+input:disabled {
   opacity: 0.6 !important;
 }
 
 /* Override any light text colors */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   color: #111827 !important;
 }
 

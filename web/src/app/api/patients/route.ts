@@ -15,13 +15,16 @@ export async function GET() {
     return NextResponse.json(patients);
   } catch (error) {
     Logger.error("Database error while fetching patients:", error);
-    
+
     // Return empty array if database is not configured
-    if (error instanceof Error && error.message.includes("MongoDB URI not configured")) {
+    if (
+      error instanceof Error &&
+      error.message.includes("MongoDB URI not configured")
+    ) {
       Logger.warn("Database not configured, returning empty patient list");
       return NextResponse.json([]);
     }
-    
+
     return NextResponse.json(
       { error: "Failed to fetch patients" },
       { status: 500 }
@@ -31,7 +34,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   let patient: any = null;
-  
+
   try {
     const body = await request.json();
     Logger.info("Creating new patient", { body });
@@ -69,20 +72,27 @@ export async function POST(request: NextRequest) {
     const db = client.db("aptamer_therapeutic");
     await db.collection("patients").insertOne(patient);
 
-    Logger.info("Patient created successfully", { patientId: patient.id, dosage });
+    Logger.info("Patient created successfully", {
+      patientId: patient.id,
+      dosage,
+    });
     return NextResponse.json(patient);
   } catch (error) {
     Logger.error("API error while creating patient:", error);
-    
+
     // If database is not configured, still return the patient with calculated dosage
-    if (error instanceof Error && error.message.includes("MongoDB URI not configured") && patient) {
+    if (
+      error instanceof Error &&
+      error.message.includes("MongoDB URI not configured") &&
+      patient
+    ) {
       Logger.warn("Database not configured, returning patient without saving");
       return NextResponse.json({
         ...patient,
-        note: "Patient data not saved - database not configured"
+        note: "Patient data not saved - database not configured",
       });
     }
-    
+
     return NextResponse.json(
       { error: "Failed to create patient" },
       { status: 500 }

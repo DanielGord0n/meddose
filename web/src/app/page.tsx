@@ -61,7 +61,9 @@ export default function Home() {
 
       <main className="container mx-auto px-4 py-8 max-w-2xl">
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Add New Patient</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">
+            Add New Patient
+          </h2>
           <form onSubmit={addPatient} className="space-y-4">
             <div>
               <label className="block text-sm font-semibold text-gray-800 mb-2">
@@ -129,7 +131,9 @@ export default function Home() {
                   key={patient.id}
                   className="border border-gray-200 rounded-lg p-4 bg-gray-50"
                 >
-                  <h3 className="font-bold text-xl text-gray-900">{patient.name}</h3>
+                  <h3 className="font-bold text-xl text-gray-900">
+                    {patient.name}
+                  </h3>
                   <p className="text-gray-800 text-lg">
                     Age: {patient.age}, Weight: {patient.weight}kg
                   </p>

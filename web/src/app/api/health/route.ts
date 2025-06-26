@@ -5,15 +5,15 @@ import { Logger } from "@/lib/logger";
 export async function GET() {
   try {
     Logger.info("Health check requested");
-    
+
     const health = {
       status: "ok",
       timestamp: new Date().toISOString(),
       version: "1.0.0",
       services: {
         database: "unknown",
-        ai: "unknown"
-      }
+        ai: "unknown",
+      },
     };
 
     // Check MongoDB connection
@@ -27,22 +27,24 @@ export async function GET() {
     }
 
     // Check AI service
-    health.services.ai = process.env.GEMINI_API_KEY ? "configured" : "not_configured";
+    health.services.ai = process.env.GEMINI_API_KEY
+      ? "configured"
+      : "not_configured";
 
     const isHealthy = health.services.database === "connected";
-    
+
     Logger.info("Health check completed", health);
-    
-    return NextResponse.json(health, { 
-      status: isHealthy ? 200 : 503 
+
+    return NextResponse.json(health, {
+      status: isHealthy ? 200 : 503,
     });
   } catch (error) {
     Logger.error("Health check error:", error);
     return NextResponse.json(
-      { 
-        status: "error", 
+      {
+        status: "error",
         message: "Health check failed",
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       },
       { status: 500 }
     );
