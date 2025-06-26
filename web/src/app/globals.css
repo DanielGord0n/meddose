@@ -2,51 +2,77 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #1a1a1a;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --foreground: #000000;
+  --primary: #7dd55c;
+  --primary-hover: #6bc74a;
+  --secondary: #666666;
+  --accent: #7dd55c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #f5f5f5;
+    --background: #0f172a;
+    --foreground: #f1f5f9;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
 }
 
-/* Improve text contrast for better visibility */
+/* Professional medical-grade styling overrides */
 .text-gray-600 {
-  color: #374151 !important;
+  color: #475569 !important;
 }
 
 .text-gray-700 {
-  color: #1f2937 !important;
+  color: #334155 !important;
 }
 
 .text-gray-500 {
-  color: #4b5563 !important;
+  color: #64748b !important;
 }
 
 .text-gray-800 {
-  color: #1f2937 !important;
+  color: #1e293b !important;
 }
 
 .text-gray-900 {
-  color: #111827 !important;
+  color: #0f172a !important;
 }
 
-/* Ensure placeholders are visible */
+.text-slate-600 {
+  color: #475569 !important;
+}
+
+.text-slate-700 {
+  color: #334155 !important;
+}
+
+.text-slate-800 {
+  color: #1e293b !important;
+}
+
+/* Enhanced form styling for medical applications */
+input[type="text"],
+input[type="number"],
+input[type="email"],
+textarea {
+  transition: all 0.2s ease-in-out;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="email"]:focus,
+textarea:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Ensure placeholders are visible with professional styling */
 ::placeholder {
   color: #6b7280 !important;
   opacity: 1;
@@ -65,10 +91,46 @@ input:disabled {
   opacity: 0.6 !important;
 }
 
-/* Override any light text colors */
+/* Professional medical-grade button styling */
+button {
+  font-weight: 600;
+  transition: all 0.2s ease-in-out;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Enhanced card shadows for professional appearance */
+.shadow-xl {
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Override any light text colors for maximum contrast */
 h1,
 h2,
 h3,
+h4,
+h5,
+h6 {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+/* Ensure all text has sufficient contrast */
+p,
+span,
+div {
+  color: #334155;
+}
+
+/* Professional focus states */
+*:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
 h4,
 h5,
 h6 {
