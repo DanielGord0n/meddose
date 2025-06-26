@@ -44,6 +44,7 @@ export default function Home() {
         alert("Failed to add patient");
       }
     } catch (error) {
+      console.error("Failed to add patient:", error);
       alert("Connection failed");
     } finally {
       setLoading(false);
@@ -60,38 +61,38 @@ export default function Home() {
 
       <main className="container mx-auto px-4 py-8 max-w-2xl">
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4">Add New Patient</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Add New Patient</h2>
           <form onSubmit={addPatient} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
                 Patient Name
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900"
                 placeholder="Enter patient name"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
                 Age
               </label>
               <input
                 type="number"
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900"
                 placeholder="Enter age"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-semibold text-gray-800 mb-2">
                 Weight (kg)
               </label>
               <input
@@ -99,7 +100,7 @@ export default function Home() {
                 step="0.1"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900"
                 placeholder="Enter weight"
                 required
               />
@@ -108,7 +109,7 @@ export default function Home() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:opacity-50"
+              className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 disabled:opacity-50 font-semibold text-lg"
             >
               {loading ? "Adding..." : "Add Patient"}
             </button>
@@ -116,23 +117,23 @@ export default function Home() {
         </div>
 
         <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-xl font-semibold mb-4">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">
             Patients ({patients.length})
           </h2>
           {patients.length === 0 ? (
-            <p className="text-gray-500">No patients added yet</p>
+            <p className="text-gray-600 text-lg">No patients added yet</p>
           ) : (
             <div className="space-y-4">
               {patients.map((patient) => (
                 <div
                   key={patient.id}
-                  className="border border-gray-200 rounded-lg p-4"
+                  className="border border-gray-200 rounded-lg p-4 bg-gray-50"
                 >
-                  <h3 className="font-semibold text-lg">{patient.name}</h3>
-                  <p className="text-gray-600">
+                  <h3 className="font-bold text-xl text-gray-900">{patient.name}</h3>
+                  <p className="text-gray-800 text-lg">
                     Age: {patient.age}, Weight: {patient.weight}kg
                   </p>
-                  <p className="text-green-600 font-semibold">
+                  <p className="text-green-700 font-bold text-lg">
                     Dosage: {patient.dosage}mg
                   </p>
                 </div>

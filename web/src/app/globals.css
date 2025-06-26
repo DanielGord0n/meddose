@@ -2,7 +2,7 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1a1a1a;
 }
 
 @theme inline {
@@ -15,7 +15,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
-    --foreground: #ededed;
+    --foreground: #f5f5f5;
   }
 }
 
@@ -23,4 +23,65 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Improve text contrast for better visibility */
+.text-gray-600 {
+  color: #374151 !important;
+}
+
+.text-gray-700 {
+  color: #1f2937 !important;
+}
+
+.text-gray-500 {
+  color: #4b5563 !important;
+}
+
+.text-gray-800 {
+  color: #1f2937 !important;
+}
+
+.text-gray-900 {
+  color: #111827 !important;
+}
+
+/* Ensure placeholders are visible */
+::placeholder {
+  color: #6b7280 !important;
+  opacity: 1;
+}
+
+/* Better contrast for form elements */
+input, textarea, select {
+  color: #111827 !important;
+}
+
+/* Improve visibility for disabled states */
+button:disabled, input:disabled {
+  opacity: 0.6 !important;
+}
+
+/* Override any light text colors */
+h1, h2, h3, h4, h5, h6 {
+  color: #111827 !important;
+}
+
+/* Ensure labels are dark and visible */
+label {
+  color: #1f2937 !important;
+}
+
+/* Make sure patient card text is visible */
+.patient-card {
+  color: #111827 !important;
+}
+
+/* Green text for dosage should be darker */
+.text-green-600 {
+  color: #059669 !important;
+}
+
+.text-green-700 {
+  color: #047857 !important;
 }
