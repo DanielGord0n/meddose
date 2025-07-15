@@ -1,7 +1,25 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { 
+  View, 
+  Text, 
+  TextInput, 
+  TouchableOpacity, 
+  StyleSheet, 
+  Image, 
+  Alert,
+  Keyboard,
+  TouchableWithoutFeedback,
+  KeyboardAvoidingView,
+  Platform
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme, globalStyles } from '../styles/theme';
+import { 
+  getDefaultHeight, 
+  getDefaultHeightUnit, 
+  validateHeight, 
+  formatHeight 
+} from '../../lib/smartDefaults';
 
 interface HeightScreenProps {
   height: string;
@@ -16,22 +34,68 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
   onNext, 
   onBack 
 }) => {
-  const [currentHeight, setCurrentHeight] = useState(height);
-  const [currentUnit, setCurrentUnit] = useState(unit);
-  const isValid = currentHeight.trim().length > 0 && parseFloat(currentHeight) > 0;
+  const [currentHeight, setCurrentHeight] = useState(height || getDefaultHeight(unit));
+  const [currentUnit, setCurrentUnit] = useState(unit || getDefaultHeightUnit());
+  
+  const isValid = validateHeight(currentHeight, currentUnit);
 
-  const handleNext = () => {
-    if (isValid) {
-      onNext(currentHeight, currentUnit);
+  const handleHeightChange = (text: string) => {
+    if (currentUnit === 'cm') {
+      // Allow only numbers and decimal point for cm
+      const numericText = text.replace(/[^0-9.]/g, '');
+      if (numericText.length <= 6) {
+        setCurrentHeight(numericText);
+      }
+    } else {
+      // Allow feet/inches format like "5'7" for ft
+      const feetInchesText = text.replace(/[^0-9'\"]/g, '');
+      if (feetInchesText.length <= 5) {
+        setCurrentHeight(feetInchesText);
+      }
     }
   };
 
+  const handleUnitChange = (newUnit: 'cm' | 'ft') => {
+    setCurrentUnit(newUnit);
+    // Set appropriate default for the new unit
+    if (!currentHeight || !validateHeight(currentHeight, currentUnit)) {
+      setCurrentHeight(getDefaultHeight(newUnit));
+    }
+  };
+
+  const handleNext = () => {
+    if (!isValid) {
+      const format = currentUnit === 'cm' ? '120-250 cm' : '4\'0" - 8\'11"';
+      Alert.alert(
+        'Invalid Height',
+        `Please enter a valid height in format: ${format}`,
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+    
+    onNext(currentHeight, currentUnit);
+  };
+
+  const getPlaceholder = () => {
+    return currentUnit === 'cm' ? '170' : '5\'7"';
+  };
+
+  const getHelperText = () => {
+    return currentUnit === 'cm' ? 'Enter height in cm (120-250)' : 'Enter height as 5\'7"';
+  };
+
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      
-      {/* Top section with question */}
-      <View style={styles.topSection}>
+    <KeyboardAvoidingView 
+      style={styles.container} 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.innerContainer}>
+          <StatusBar style="dark" />
+          
+          {/* Top section with question */}
+          <View style={styles.topSection}>
         {/* Back button */}
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
           <Image
@@ -46,6 +110,9 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
         {/* Question title */}
         <Text style={styles.title}>What is your height?</Text>
         
+        {/* Helper text */}
+        <Text style={styles.helperText}>{getHelperText()}</Text>
+        
         {/* Unit toggle */}
         <View style={styles.unitToggleContainer}>
           <TouchableOpacity
@@ -53,7 +120,7 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
               styles.unitButton,
               currentUnit === 'cm' && styles.unitButtonActive
             ]}
-            onPress={() => setCurrentUnit('cm')}
+            onPress={() => handleUnitChange('cm')}
           >
             <Text style={[
               styles.unitText,
@@ -68,7 +135,7 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
               styles.unitButton,
               currentUnit === 'ft' && styles.unitButtonActive
             ]}
-            onPress={() => setCurrentUnit('ft')}
+            onPress={() => handleUnitChange('ft')}
           >
             <Text style={[
               styles.unitText,
@@ -80,16 +147,20 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
         </View>
         
         {/* Height input */}
-        <View style={styles.inputContainer}>
+        <View style={[styles.inputContainer, !isValid && currentHeight.length > 0 && styles.inputContainerError]}>
           <TextInput
-            style={styles.heightInput}
+            style={[styles.heightInput, !isValid && currentHeight.length > 0 && styles.heightInputError]}
             value={currentHeight}
-            onChangeText={setCurrentHeight}
-            keyboardType="numeric"
-            placeholder="0"
+            onChangeText={handleHeightChange}
+            keyboardType={currentUnit === 'cm' ? 'decimal-pad' : 'default'}
+            placeholder={getPlaceholder()}
             placeholderTextColor={theme.colors.gray}
             textAlign="center"
-            maxLength={3}
+            maxLength={currentUnit === 'cm' ? 6 : 5}
+            selectTextOnFocus
+            returnKeyType="done"
+            onSubmitEditing={Keyboard.dismiss}
+            blurOnSubmit={true}
           />
         </View>
       </View>
@@ -110,7 +181,9 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+        </View>
+      </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -118,6 +191,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  innerContainer: {
+    flex: 1,
   },
   topSection: {
     paddingHorizontal: 25,
@@ -141,7 +217,13 @@ const styles = StyleSheet.create({
   },
   title: {
     ...globalStyles.title,
-    marginBottom: 40,
+    marginBottom: 20,
+  },
+  helperText: {
+    fontSize: 14,
+    color: theme.colors.gray,
+    textAlign: 'center',
+    marginBottom: 30,
   },
   unitToggleContainer: {
     flexDirection: 'row',
@@ -176,11 +258,18 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
     marginHorizontal: 25,
   },
+  inputContainerError: {
+    borderColor: theme.colors.error,
+    borderWidth: 2,
+  },
   heightInput: {
     fontSize: 32,
     fontWeight: 'bold',
     color: theme.colors.black,
     minWidth: 100,
+  },
+  heightInputError: {
+    color: theme.colors.error,
   },
   bottomSection: {
     flex: 1,

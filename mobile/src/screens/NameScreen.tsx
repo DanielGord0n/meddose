@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { 
+  View, 
+  Text, 
+  TextInput, 
+  TouchableOpacity, 
+  StyleSheet, 
+  Image,
+  Keyboard,
+  TouchableWithoutFeedback,
+  Alert
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme, globalStyles } from '../styles/theme';
+import { validateName, capitalizeName } from '../../lib/smartDefaults';
 
 interface NameScreenProps {
   value: string;
@@ -15,20 +26,36 @@ export const NameScreen: React.FC<NameScreenProps> = ({
   onBack 
 }) => {
   const [inputValue, setInputValue] = useState(value);
-  const isValid = inputValue.trim().length > 0;
+  const isValid = validateName(inputValue);
+
+  const handleTextChange = (text: string) => {
+    // Allow only letters, spaces, apostrophes, and hyphens
+    const cleanText = text.replace(/[^a-zA-Z\s'-]/g, '');
+    setInputValue(cleanText);
+  };
 
   const handleNext = () => {
-    if (isValid) {
-      onNext(inputValue);
+    if (!isValid) {
+      Alert.alert(
+        'Invalid Name',
+        'Please enter a valid name with at least 2 characters.',
+        [{ text: 'OK' }]
+      );
+      return;
     }
+    
+    // Capitalize the name properly before passing it on
+    const formattedName = capitalizeName(inputValue);
+    onNext(formattedName);
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      
-      {/* Top section with question */}
-      <View style={styles.topSection}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <View style={styles.container}>
+        <StatusBar style="dark" />
+        
+        {/* Top section with question */}
+        <View style={styles.topSection}>
         {/* Back button */}
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
           <Image
@@ -45,14 +72,24 @@ export const NameScreen: React.FC<NameScreenProps> = ({
         
         {/* Input field */}
         <TextInput
-          style={styles.input}
+          style={[styles.input, !isValid && inputValue.length > 0 && styles.inputError]}
           placeholder="First name"
           placeholderTextColor={theme.colors.gray}
           value={inputValue}
-          onChangeText={setInputValue}
+          onChangeText={handleTextChange}
           autoCapitalize="words"
           autoCorrect={false}
+          maxLength={50}
+          returnKeyType="done"
+          onSubmitEditing={Keyboard.dismiss}
+          blurOnSubmit={true}
         />
+        
+        {!isValid && inputValue.length > 0 && (
+          <Text style={styles.errorText}>
+            Name must be at least 2 characters and contain only letters
+          </Text>
+        )}
       </View>
 
       {/* Bottom section with decorative elements and next button */}
@@ -71,7 +108,8 @@ export const NameScreen: React.FC<NameScreenProps> = ({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+      </View>
+    </TouchableWithoutFeedback>
   );
 };
 
@@ -123,6 +161,19 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     fontSize: 20,
     color: theme.colors.black,
+  },
+  inputError: {
+    borderColor: theme.colors.error,
+    borderWidth: 2,
+  },
+  errorText: {
+    position: 'absolute',
+    top: 305,
+    left: 25,
+    right: 25,
+    fontSize: 14,
+    color: theme.colors.error,
+    textAlign: 'center',
   },
   bottomSection: {
     flex: 1,

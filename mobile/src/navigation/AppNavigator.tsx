@@ -9,6 +9,13 @@ import { HeightScreen } from '../screens/HeightScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
+import { 
+  getDefaultBirthYear, 
+  getDefaultWeight, 
+  getDefaultHeight,
+  getDefaultWeightUnit,
+  getDefaultHeightUnit
+} from '../../lib/smartDefaults';
 
 export type Screen = 
   | 'splash'
@@ -41,15 +48,17 @@ export interface FormData {
 
 export const AppNavigator: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<Screen>('splash');
+  
+  // Initialize form data with smart defaults
   const [formData, setFormData] = useState<FormData>({
     firstName: '',
     lastName: '',
     biologicalSex: '',
-    birthYear: '',
-    weight: '',
-    weightUnit: 'kg',
-    height: '',
-    heightUnit: 'cm',
+    birthYear: getDefaultBirthYear(), // Default to 25 years old
+    weight: getDefaultWeight(getDefaultWeightUnit()), // Default to average weight
+    weightUnit: getDefaultWeightUnit(), // Default to kg
+    height: getDefaultHeight(getDefaultHeightUnit()), // Default to average height  
+    heightUnit: getDefaultHeightUnit(), // Default to cm
     medicalConditions: [],
     medication: '',
     symptoms: [],

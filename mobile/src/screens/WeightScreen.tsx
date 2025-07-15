@@ -1,7 +1,25 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  TextInput, 
+  TouchableOpacity, 
+  StyleSheet, 
+  Image, 
+  Alert,
+  Keyboard,
+  TouchableWithoutFeedback,
+  KeyboardAvoidingView,
+  Platform
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme, globalStyles } from '../styles/theme';
+import { 
+  getDefaultWeight, 
+  getDefaultWeightUnit, 
+  validateWeight, 
+  convertWeight 
+} from '../../lib/smartDefaults';
 
 interface WeightScreenProps {
   weight: string;
@@ -16,22 +34,73 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   onNext, 
   onBack 
 }) => {
-  const [currentWeight, setCurrentWeight] = useState(weight);
-  const [currentUnit, setCurrentUnit] = useState(unit);
-  const isValid = currentWeight.trim().length > 0 && parseFloat(currentWeight) > 0;
+  const [currentWeight, setCurrentWeight] = useState(weight || getDefaultWeight(unit));
+  const [currentUnit, setCurrentUnit] = useState(unit || getDefaultWeightUnit());
+  
+  // Validate weight input
+  const isValid = validateWeight(currentWeight, currentUnit);
+  const weightValue = parseFloat(currentWeight);
+  
+  // Handle unit conversion
+  const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
+    if (newUnit !== currentUnit && currentWeight) {
+      const convertedWeight = convertWeight(currentWeight, currentUnit, newUnit);
+      setCurrentWeight(convertedWeight);
+    }
+    setCurrentUnit(newUnit);
+  };
+
+  const handleWeightChange = (text: string) => {
+    // Allow only numbers and decimal point
+    const numericText = text.replace(/[^0-9.]/g, '');
+    
+    // Prevent multiple decimal points
+    const parts = numericText.split('.');
+    if (parts.length > 2) {
+      return;
+    }
+    
+    // Limit to reasonable length
+    if (numericText.length <= 6) {
+      setCurrentWeight(numericText);
+    }
+  };
 
   const handleNext = () => {
-    if (isValid) {
-      onNext(currentWeight, currentUnit);
+    if (!isValid) {
+      const minWeight = currentUnit === 'kg' ? '30' : '66';
+      const maxWeight = currentUnit === 'kg' ? '300' : '660';
+      
+      Alert.alert(
+        'Invalid Weight',
+        `Please enter a weight between ${minWeight} and ${maxWeight} ${currentUnit}.`,
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+    
+    onNext(currentWeight, currentUnit);
+  };
+
+  const getWeightRangeText = () => {
+    if (currentUnit === 'kg') {
+      return '30-300 kg';
+    } else {
+      return '66-660 lbs';
     }
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      
-      {/* Top section with question */}
-      <View style={styles.topSection}>
+    <KeyboardAvoidingView 
+      style={styles.container} 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.innerContainer}>
+          <StatusBar style="dark" />
+          
+          {/* Top section with question */}
+          <View style={styles.topSection}>
         {/* Back button */}
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
           <Image
@@ -46,16 +115,23 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
         {/* Question title */}
         <Text style={styles.title}>What is your weight?</Text>
         
+        {/* Weight range helper text */}
+        <Text style={styles.helperText}>Enter weight between {getWeightRangeText()}</Text>
+        
         {/* Weight input container */}
-        <View style={styles.inputContainer}>
+        <View style={[styles.inputContainer, !isValid && currentWeight.length > 0 && styles.inputContainerError]}>
           <TextInput
-            style={styles.weightInput}
-            placeholder="70"
+            style={[styles.weightInput, !isValid && currentWeight.length > 0 && styles.weightInputError]}
+            placeholder={getDefaultWeight(currentUnit)}
             placeholderTextColor={theme.colors.gray}
             value={currentWeight}
-            onChangeText={setCurrentWeight}
-            keyboardType="numeric"
-            maxLength={3}
+            onChangeText={handleWeightChange}
+            keyboardType="decimal-pad"
+            maxLength={6}
+            selectTextOnFocus
+            returnKeyType="done"
+            onSubmitEditing={Keyboard.dismiss}
+            blurOnSubmit={true}
           />
           
           {/* Unit selector */}
@@ -65,7 +141,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                 styles.unitButton,
                 currentUnit === 'kg' && styles.unitButtonActive
               ]}
-              onPress={() => setCurrentUnit('kg')}
+              onPress={() => handleUnitChange('kg')}
             >
               <Text style={[
                 styles.unitText,
@@ -80,7 +156,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                 styles.unitButton,
                 currentUnit === 'lbs' && styles.unitButtonActive
               ]}
-              onPress={() => setCurrentUnit('lbs')}
+              onPress={() => handleUnitChange('lbs')}
             >
               <Text style={[
                 styles.unitText,
@@ -109,7 +185,9 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+        </View>
+      </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -117,6 +195,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  innerContainer: {
+    flex: 1,
   },
   topSection: {
     height: 426,
@@ -157,18 +238,32 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     zIndex: 2,
   },
+  helperText: {
+    position: 'absolute',
+    top: 225,
+    left: 29,
+    width: 335,
+    fontSize: 14,
+    color: theme.colors.gray,
+    textAlign: 'center',
+    zIndex: 2,
+  },
   inputContainer: {
     position: 'absolute',
-    top: 242,
+    top: 260,
     left: 25,
     width: 341,
-    height: 279,
+    height: 260,
     backgroundColor: theme.colors.background,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: 15,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  inputContainerError: {
+    borderColor: theme.colors.error,
+    borderWidth: 2,
   },
   weightInput: {
     fontSize: 32,
@@ -180,6 +275,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: theme.colors.primary,
     paddingBottom: 8,
+  },
+  weightInputError: {
+    borderBottomColor: theme.colors.error,
+    color: theme.colors.error,
   },
   unitSelector: {
     backgroundColor: theme.colors.primary,

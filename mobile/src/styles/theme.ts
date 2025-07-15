@@ -10,6 +10,9 @@ export const theme = {
     gray: '#9b9696',
     grayLight: '#b4ccc7',
     border: '#000000',
+    error: '#ff6b6b',
+    success: '#51cf66',
+    warning: '#ffd43b',
   },
   fonts: {
     regular: 'System',

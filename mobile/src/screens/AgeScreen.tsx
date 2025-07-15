@@ -1,7 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView, Dimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme, globalStyles } from '../styles/theme';
+import { generateBirthYears, getDefaultBirthYear, getAgeFromBirthYear } from '../../lib/smartDefaults';
 
 interface AgeScreenProps {
   value: string;
@@ -9,15 +10,14 @@ interface AgeScreenProps {
   onBack: () => void;
 }
 
-// Generate years from 1940 to 2010
-const years = Array.from({ length: 71 }, (_, i) => (1940 + i).toString());
-
 export const AgeScreen: React.FC<AgeScreenProps> = ({ 
   value, 
   onNext, 
   onBack
 }) => {
-  const [selectedYear, setSelectedYear] = useState(value);
+  // Use smart defaults - current birth years and default selection
+  const years = generateBirthYears();
+  const [selectedYear, setSelectedYear] = useState(value || getDefaultBirthYear());
   const scrollViewRef = useRef<ScrollView>(null);
   const isValid = selectedYear.length > 0;
 
@@ -27,17 +27,30 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
     }
   };
 
+  // Auto-scroll to selected year on mount and when selection changes
   useEffect(() => {
     if (selectedYear && scrollViewRef.current) {
       const selectedIndex = years.indexOf(selectedYear);
       if (selectedIndex >= 0) {
-        // Scroll to position the selected year in the middle
-        const itemHeight = 40;
-        const scrollPosition = selectedIndex * itemHeight - 100;
-        scrollViewRef.current.scrollTo({ y: Math.max(0, scrollPosition), animated: true });
+        // Scroll to position the selected year in the center
+        const itemHeight = 60;
+        const visibleHeight = 240; // Height of visible picker area
+        const scrollPosition = selectedIndex * itemHeight - (visibleHeight / 2) + (itemHeight / 2);
+        
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({ 
+            y: Math.max(0, scrollPosition), 
+            animated: true 
+          });
+        }, 150);
       }
     }
-  }, [selectedYear]);
+  }, [selectedYear, years]);
+
+  const getDisplayAge = () => {
+    const age = getAgeFromBirthYear(selectedYear);
+    return age > 0 ? ` (${age} years old)` : '';
+  };
 
   return (
     <View style={styles.container}>
@@ -67,18 +80,34 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
         {/* Question title */}
         <Text style={styles.title}>What year were you born?</Text>
         
+        {/* Age display */}
+        {selectedYear && (
+          <Text style={styles.ageDisplay}>
+            Born in {selectedYear}{getDisplayAge()}
+          </Text>
+        )}
+        
         {/* Year picker container */}
         <View style={styles.pickerContainer}>
+          {/* Selection indicator overlay */}
+          <View style={styles.selectionIndicator} />
+          
           <ScrollView
             ref={scrollViewRef}
             style={styles.scrollView}
             showsVerticalScrollIndicator={false}
-            snapToInterval={40}
+            snapToInterval={60}
             decelerationRate="fast"
+            contentContainerStyle={styles.scrollContent}
           >
+            {/* Top padding for centering */}
+            <View style={{ height: 120 }} />
+            
             {years.map((year, index) => {
-            const isSelected = year === selectedYear;
-            const isNearSelected = Math.abs(years.indexOf(selectedYear) - index) <= 1;
+              const isSelected = year === selectedYear;
+              const selectedIndex = years.indexOf(selectedYear);
+              const distance = Math.abs(selectedIndex - index);
+              const isNearSelected = distance <= 2;
               
               return (
                 <TouchableOpacity
@@ -88,33 +117,22 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
                     isSelected && styles.yearItemSelected
                   ]}
                   onPress={() => setSelectedYear(year)}
+                  activeOpacity={0.7}
                 >
                   <Text style={[
                     styles.yearText,
                     isSelected && styles.yearTextSelected,
-                    !isNearSelected && !isSelected && styles.yearTextFaded
+                    !isNearSelected && styles.yearTextFaded
                   ]}>
                     {year}
                   </Text>
                 </TouchableOpacity>
               );
             })}
+            
+            {/* Bottom padding for centering */}
+            <View style={{ height: 120 }} />
           </ScrollView>
-          
-          {/* Selection indicator */}
-          <View style={styles.selectionIndicator} />
-          
-          {/* Select button */}
-          <TouchableOpacity style={styles.selectButton}>
-            <Text style={styles.selectButtonText}>Select</Text>
-          </TouchableOpacity>
-          
-          {/* Reset button */}
-          {selectedYear && (
-            <TouchableOpacity style={styles.resetButton} onPress={() => setSelectedYear('')}>
-              <Text style={styles.resetButtonText}>Reset</Text>
-            </TouchableOpacity>
-          )}
         </View>
       </View>
 
@@ -188,12 +206,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     zIndex: 2,
   },
+  ageDisplay: {
+    position: 'absolute',
+    top: 210,
+    left: 29,
+    width: 335,
+    fontSize: 16,
+    color: theme.colors.gray,
+    textAlign: 'center',
+    zIndex: 2,
+  },
   pickerContainer: {
     position: 'absolute',
     top: 258,
     left: 25,
     width: 341,
-    height: 321,
+    height: 280,
     backgroundColor: theme.colors.background,
     borderWidth: 1,
     borderColor: theme.colors.border,
@@ -202,66 +230,44 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
-    paddingTop: 140,
-    paddingBottom: 140,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
   },
   yearItem: {
-    height: 40,
+    height: 60,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 20,
   },
   yearItemSelected: {
-    backgroundColor: 'rgba(217, 217, 217, 0.42)',
+    // Selected styling handled by overlay
   },
   yearText: {
-    fontSize: 22.5,
+    fontSize: 24,
     color: theme.colors.black,
+    fontWeight: '400',
   },
   yearTextSelected: {
     color: theme.colors.black,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   yearTextFaded: {
-    opacity: 0.3,
+    opacity: 0.4,
+    fontSize: 20,
   },
   selectionIndicator: {
     position: 'absolute',
-    top: 140,
-    left: 0,
-    right: 0,
-    height: 40,
-    backgroundColor: 'rgba(217, 217, 217, 0.42)',
-    borderRadius: 10,
-    marginHorizontal: 14,
-  },
-  selectButton: {
-    position: 'absolute',
-    bottom: 60,
-    left: 122,
-    width: 66,
-    backgroundColor: 'rgba(217, 217, 217, 0.42)',
-    borderRadius: 10,
-    paddingVertical: 6,
-    alignItems: 'center',
-  },
-  selectButtonText: {
-    fontSize: 22.5,
-    color: theme.colors.black,
-  },
-  resetButton: {
-    position: 'absolute',
-    bottom: 16,
-    left: 149,
-    width: 79,
-    backgroundColor: theme.colors.primary,
-    borderRadius: 15,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  resetButtonText: {
-    fontSize: 15,
-    color: theme.colors.white,
-    fontWeight: '500',
+    top: 120,
+    left: 20,
+    right: 20,
+    height: 60,
+    backgroundColor: 'rgba(59, 169, 156, 0.06)',
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'rgba(59, 169, 156, 0.15)',
+    zIndex: 1,
+    pointerEvents: 'none',
   },
   bottomSection: {
     flex: 1,
