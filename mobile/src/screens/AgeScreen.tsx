@@ -35,6 +35,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   const isAutoScrolling = useRef(false);
   const userInteracted = useRef(false);
+  const scrollY = useRef(new Animated.Value(0)).current;
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -68,7 +69,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
       const selectedIndex = years.indexOf(selectedYear);
       if (selectedIndex >= 0) {
         // Position the selected item so its center aligns with the picker center
-        // Account for the paddingVertical in pickerContent
+        // We need to account for the padding and center the item precisely
         const scrollPosition = selectedIndex * ITEM_HEIGHT;
         
         isAutoScrolling.current = true;
@@ -77,6 +78,9 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
             y: Math.max(0, scrollPosition),
             animated: true,
           });
+          
+          // Update the scroll animated value to match
+          scrollY.setValue(scrollPosition);
           
           // Reset auto-scrolling flag after animation completes
           setTimeout(() => {
@@ -104,8 +108,9 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
 
     userInteracted.current = true;
     const { contentOffset } = event.nativeEvent;
+    
     // Calculate which item's center is closest to the picker center
-    // Account for the paddingVertical in pickerContent
+    // With our padding structure, the center item corresponds to scroll position / ITEM_HEIGHT
     const centerIndex = Math.round(contentOffset.y / ITEM_HEIGHT);
     const clampedIndex = Math.max(0, Math.min(years.length - 1, centerIndex));
     
@@ -120,7 +125,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
       if (newYear && newYear !== selectedYear) {
         setSelectedYear(newYear);
       }
-    }, 150); // Increased timeout for smoother experience
+    }, 100);
   };
 
   const handleScrollBeginDrag = () => {
@@ -130,6 +135,17 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   const handleYearTap = (year: string) => {
     userInteracted.current = true;
     setSelectedYear(year);
+    
+    // Scroll to center the tapped year
+    const yearIndex = years.indexOf(year);
+    if (yearIndex >= 0 && scrollViewRef.current) {
+      const scrollPosition = yearIndex * ITEM_HEIGHT;
+      scrollViewRef.current.scrollTo({
+        y: scrollPosition,
+        animated: true,
+      });
+      scrollY.setValue(scrollPosition);
+    }
   };
 
   const handleMomentumScrollEnd = (event: any) => {
@@ -137,7 +153,6 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
     if (!isAutoScrolling.current) {
       const { contentOffset } = event.nativeEvent;
       // Calculate which item's center is closest to the picker center
-      // Account for the paddingVertical in pickerContent
       const centerIndex = Math.round(contentOffset.y / ITEM_HEIGHT);
       const clampedIndex = Math.max(0, Math.min(years.length - 1, centerIndex));
       const finalYear = years[clampedIndex];
@@ -225,56 +240,128 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
 
         {/* Year Picker */}
         <View style={styles.pickerContainer}>
-          <View style={styles.pickerOverlay} />
-          <ScrollView
+          {/* Fixed center highlight */}
+          <View style={styles.centerHighlight} />
+          <Animated.ScrollView
             ref={scrollViewRef}
             style={styles.yearPicker}
             showsVerticalScrollIndicator={false}
             snapToInterval={ITEM_HEIGHT}
             decelerationRate="fast"
             contentContainerStyle={styles.pickerContent}
-            onScroll={handleScroll}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+              {
+                useNativeDriver: false,
+                listener: handleScroll,
+              }
+            )}
             onScrollBeginDrag={handleScrollBeginDrag}
             onMomentumScrollEnd={handleMomentumScrollEnd}
             scrollEventThrottle={16}
           >
             {years.map((year, index) => {
-              const isSelected = year === selectedYear;
-              const distance = Math.abs(years.indexOf(selectedYear) - index);
-              const opacity = Math.max(0.3, 1 - distance * 0.15);
-              const scale = isSelected ? 1 : Math.max(0.8, 1 - distance * 0.05);
-
               return (
                 <TouchableOpacity
                   key={year}
-                  style={[
-                    styles.yearItem,
-                    isSelected && styles.yearItemSelected,
-                  ]}
+                  style={styles.yearItem}
                   onPress={() => handleYearTap(year)}
                   activeOpacity={0.7}
                 >
-                  <Animated.Text
+                  <Animated.View
                     style={[
-                      styles.yearText,
-                      isSelected && styles.yearTextSelected,
+                      styles.yearContent,
                       {
-                        opacity,
-                        transform: [{ scale }],
+                        opacity: scrollY.interpolate({
+                          inputRange: [
+                            (index - 2) * ITEM_HEIGHT,
+                            (index - 1) * ITEM_HEIGHT,
+                            index * ITEM_HEIGHT,
+                            (index + 1) * ITEM_HEIGHT,
+                            (index + 2) * ITEM_HEIGHT,
+                          ],
+                          outputRange: [0.3, 0.6, 1, 0.6, 0.3],
+                          extrapolate: 'clamp',
+                        }),
+                        transform: [
+                          {
+                            scale: scrollY.interpolate({
+                              inputRange: [
+                                (index - 1) * ITEM_HEIGHT,
+                                index * ITEM_HEIGHT,
+                                (index + 1) * ITEM_HEIGHT,
+                              ],
+                              outputRange: [0.8, 1.1, 0.8],
+                              extrapolate: 'clamp',
+                            }),
+                          },
+                        ],
                       },
                     ]}
                   >
-                    {year}
-                  </Animated.Text>
-                  {isSelected && (
-                    <Text style={styles.ageHint}>
+                    <Animated.Text
+                      style={[
+                        styles.yearText,
+                        {
+                          fontWeight: scrollY.interpolate({
+                            inputRange: [
+                              (index - 0.5) * ITEM_HEIGHT,
+                              index * ITEM_HEIGHT,
+                              (index + 0.5) * ITEM_HEIGHT,
+                            ],
+                            outputRange: ['600', '700', '600'],
+                            extrapolate: 'clamp',
+                          }) as any,
+                          fontSize: scrollY.interpolate({
+                            inputRange: [
+                              (index - 0.5) * ITEM_HEIGHT,
+                              index * ITEM_HEIGHT,
+                              (index + 0.5) * ITEM_HEIGHT,
+                            ],
+                            outputRange: [24, 32, 24],
+                            extrapolate: 'clamp',
+                          }),
+                          color: scrollY.interpolate({
+                            inputRange: [
+                              (index - 0.5) * ITEM_HEIGHT,
+                              index * ITEM_HEIGHT,
+                              (index + 0.5) * ITEM_HEIGHT,
+                            ],
+                            outputRange: [
+                              theme.colors.text.tertiary,
+                              theme.colors.text.primary,
+                              theme.colors.text.tertiary,
+                            ],
+                            extrapolate: 'clamp',
+                          }) as any,
+                        },
+                      ]}
+                    >
+                      {year}
+                    </Animated.Text>
+                    <Animated.Text
+                      style={[
+                        styles.ageHint,
+                        {
+                          opacity: scrollY.interpolate({
+                            inputRange: [
+                              (index - 0.5) * ITEM_HEIGHT,
+                              index * ITEM_HEIGHT,
+                              (index + 0.5) * ITEM_HEIGHT,
+                            ],
+                            outputRange: [0, 1, 0],
+                            extrapolate: 'clamp',
+                          }),
+                        },
+                      ]}
+                    >
                       {getAgeFromBirthYear(year)} years old
-                    </Text>
-                  )}
+                    </Animated.Text>
+                  </Animated.View>
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </Animated.ScrollView>
         </View>
 
         {/* Continue Button */}
@@ -418,25 +505,25 @@ const styles = StyleSheet.create({
     position: 'relative',
     marginVertical: theme.spacing[6],
   },
-  pickerOverlay: {
+  centerHighlight: {
     position: 'absolute',
-    top: CENTER_OFFSET - (ITEM_HEIGHT / 2) + 30, // Move overlay down to align with the actual selected year position
+    top: ITEM_HEIGHT * 2, // Position to align with the center item (accounting for padding)
     left: theme.spacing[6],
     right: theme.spacing[6],
     height: ITEM_HEIGHT,
-    backgroundColor: theme.colors.primaryLight,
+    backgroundColor: 'rgba(79, 172, 151, 0.15)',
     borderRadius: theme.borderRadius.xl,
-    opacity: 0.5,
-    zIndex: 1,
     borderWidth: 1,
-    borderColor: theme.colors.primary,
-    ...theme.shadows.sm,
+    borderColor: 'rgba(79, 172, 151, 0.3)',
+    zIndex: 1,
+    pointerEvents: 'none',
   },
   yearPicker: {
     height: PICKER_HEIGHT,
   },
   pickerContent: {
-    paddingVertical: CENTER_OFFSET, // Ensure first/last items can be centered
+    paddingTop: ITEM_HEIGHT * 2, // Exactly 2 items above center when first item is selected
+    paddingBottom: ITEM_HEIGHT * 2, // Exactly 2 items below center when last item is selected
   },
   yearItem: {
     height: ITEM_HEIGHT,
@@ -445,27 +532,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
     position: 'relative',
   },
-  yearItemSelected: {
-    zIndex: 2,
+  yearContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   yearText: {
-    fontSize: theme.typography.fontSize['2xl'],
-    fontWeight: '600',
-    color: theme.colors.text.tertiary,
     textAlign: 'center',
   },
-  yearTextSelected: {
-    color: theme.colors.text.primary,
-    fontWeight: '700',
-    fontSize: theme.typography.fontSize['3xl'],
-  },
   ageHint: {
-    position: 'absolute',
-    bottom: 4,
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.secondary,
     textAlign: 'center',
-    width: '100%',
+    marginTop: 2,
   },
   buttonContainer: {
     paddingBottom: theme.spacing[8],
