@@ -9,6 +9,7 @@ import {
   SafeAreaView,
   Animated,
   Dimensions,
+  Modal,
 } from 'react-native';
 import { theme } from '../styles/theme';
 import { generateBirthYears, getDefaultBirthYear, getAgeFromBirthYear } from '../../lib/smartDefaults';
@@ -31,6 +32,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
 }) => {
   const years = generateBirthYears();
   const [selectedYear, setSelectedYear] = useState(value || getDefaultBirthYear());
+  const [showInfoModal, setShowInfoModal] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   const isAutoScrolling = useRef(false);
@@ -214,7 +216,11 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
             </View>
           </View>
 
-          <TouchableOpacity style={styles.infoButton}>
+          <TouchableOpacity 
+            style={styles.infoButton}
+            onPress={() => setShowInfoModal(true)}
+            activeOpacity={0.7}
+          >
             <Image
               source={require('../../assets/images/info-1-2.png')}
               style={styles.infoIcon}
@@ -396,6 +402,29 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>
+
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Question 2 of 6</Text>
+            <Text style={styles.modalText}>
+              Your age helps us calculate appropriate dosages and identify age-related factors 
+              that might affect how medications work in your body. Different age groups may 
+              require different dosing strategies for optimal safety and effectiveness.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -582,5 +611,32 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.inverse,
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
 });

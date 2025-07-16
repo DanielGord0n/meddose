@@ -95,16 +95,6 @@ export const MoodScreen: React.FC<MoodScreenProps> = ({
           ))}
         </View>
 
-        {selectedMood && (
-          <View style={styles.selectedContainer}>
-            <Text style={styles.selectedTitle}>Selected mood:</Text>
-            <Text style={styles.selectedText}>
-              {moodEmojis[selectedMood as keyof typeof moodEmojis]} {' '}
-              {moodOptions.find(m => m.value === selectedMood)?.label}
-            </Text>
-          </View>
-        )}
-
         <TouchableOpacity
           style={[
             styles.nextButton,
@@ -164,15 +154,16 @@ const styles = StyleSheet.create({
   },
   moodContainer: {
     flex: 1,
-    justifyContent: 'space-around',
+    justifyContent: 'flex-start',
     paddingVertical: 20,
+    paddingHorizontal: 20,
   },
   moodButton: {
     backgroundColor: '#ffffff',
-    paddingVertical: 20,
-    paddingHorizontal: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 15,
     borderRadius: 12,
-    marginBottom: 15,
+    marginBottom: 8,
     borderWidth: 2,
     borderColor: '#e2e8f0',
     alignItems: 'center',
@@ -182,47 +173,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#e6fffa',
   },
   moodEmoji: {
-    fontSize: 32,
-    marginBottom: 8,
+    fontSize: 24,
+    marginBottom: 4,
   },
   moodLabel: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: '#2d3748',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   moodLabelSelected: {
     color: '#3ba99c',
   },
   moodDescription: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#4a5568',
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 16,
   },
   moodDescriptionSelected: {
     color: '#2d3748',
     fontWeight: '500',
-  },
-  selectedContainer: {
-    backgroundColor: '#e6fffa',
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#3ba99c',
-    alignItems: 'center',
-  },
-  selectedTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#2d3748',
-    marginBottom: 5,
-  },
-  selectedText: {
-    fontSize: 16,
-    color: '#4a5568',
-    fontWeight: '600',
   },
   nextButton: {
     backgroundColor: '#3ba99c',

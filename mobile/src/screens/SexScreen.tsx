@@ -7,6 +7,7 @@ import {
   Image,
   SafeAreaView,
   Animated,
+  Modal,
 } from 'react-native';
 import { theme } from '../styles/theme';
 
@@ -28,6 +29,7 @@ export const SexScreen: React.FC<SexScreenProps> = ({
   onBack,
 }) => {
   const [selectedSex, setSelectedSex] = useState(value);
+  const [showInfoModal, setShowInfoModal] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
   const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
@@ -101,7 +103,11 @@ export const SexScreen: React.FC<SexScreenProps> = ({
             </View>
           </View>
 
-          <TouchableOpacity style={styles.infoButton}>
+          <TouchableOpacity 
+            style={styles.infoButton}
+            onPress={() => setShowInfoModal(true)}
+            activeOpacity={0.7}
+          >
             <Image
               source={require('../../assets/images/info-1-2.png')}
               style={styles.infoIcon}
@@ -180,6 +186,29 @@ export const SexScreen: React.FC<SexScreenProps> = ({
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>
+
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Question 1 of 6</Text>
+            <Text style={styles.modalText}>
+              Your biological sex helps us better personalize your dosage. Some medications 
+              are processed differently depending on your biological sex, affecting how much is 
+              safe or effective.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -335,5 +364,32 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.inverse,
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
 });

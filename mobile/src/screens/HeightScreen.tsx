@@ -12,6 +12,7 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  Modal,
 } from 'react-native';
 import { theme } from '../styles/theme';
 import {
@@ -36,10 +37,31 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
 }) => {
   const [currentHeight, setCurrentHeight] = useState(height || getDefaultHeight(unit));
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultHeightUnit());
+  const [showInfoModal, setShowInfoModal] = useState(false);
+  const [feet, setFeet] = useState('6');
+  const [inches, setInches] = useState('0');
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
   const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
+
+  // Initialize feet and inches from height prop
+  useEffect(() => {
+    if (currentUnit === 'ft' && currentHeight) {
+      const match = currentHeight.match(/(\d+)'(\d+)"/);
+      if (match) {
+        setFeet(match[1] || '6');
+        setInches(match[2] || '0');
+      }
+    }
+  }, [currentHeight, currentUnit]);
+
+  // Update currentHeight when feet or inches change
+  useEffect(() => {
+    if (currentUnit === 'ft') {
+      setCurrentHeight(`${feet}'${inches}"`);
+    }
+  }, [feet, inches, currentUnit]);
 
   const isValid = validateHeight(currentHeight, currentUnit);
 
@@ -71,11 +93,30 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
       if (numericText.length <= 6) {
         setCurrentHeight(numericText);
       }
-    } else {
-      // Allow feet/inches format like "5'7" for ft
-      const feetInchesText = text.replace(/[^0-9'\"]/g, '');
-      if (feetInchesText.length <= 5) {
-        setCurrentHeight(feetInchesText);
+    }
+    // For ft, we handle feet and inches separately
+  };
+
+  const handleFeetChange = (text: string) => {
+    const numericText = text.replace(/[^0-9]/g, '');
+    if (numericText.length <= 1) {
+      const feetValue = parseInt(numericText) || 0;
+      if (feetValue >= 4 && feetValue <= 8) {
+        setFeet(numericText);
+      } else if (numericText === '') {
+        setFeet('');
+      }
+    }
+  };
+
+  const handleInchesChange = (text: string) => {
+    const numericText = text.replace(/[^0-9]/g, '');
+    if (numericText.length <= 2) {
+      const inchesValue = parseInt(numericText);
+      if (inchesValue >= 0 && inchesValue <= 11) {
+        setInches(numericText);
+      } else if (numericText === '') {
+        setInches('');
       }
     }
   };
@@ -85,10 +126,29 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
       try {
         const convertedHeight = convertHeight(currentHeight, currentUnit, newUnit);
         setCurrentHeight(convertedHeight);
+        
+        // If switching to ft, parse the converted value
+        if (newUnit === 'ft') {
+          const match = convertedHeight.match(/(\d+)'(\d+)"/);
+          if (match) {
+            setFeet(match[1] || '6');
+            setInches(match[2] || '0');
+          }
+        }
       } catch (error) {
         // If conversion fails, use default for the new unit
-        setCurrentHeight(getDefaultHeight(newUnit));
+        const defaultHeight = getDefaultHeight(newUnit);
+        setCurrentHeight(defaultHeight);
+        
+        if (newUnit === 'ft') {
+          setFeet('5');
+          setInches('7');
+        }
       }
+    } else if (newUnit === 'ft' && !currentHeight) {
+      // Initialize with default values
+      setFeet('5');
+      setInches('7');
     }
     setCurrentUnit(newUnit);
   };
@@ -152,7 +212,11 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.infoButton}>
+              <TouchableOpacity 
+                style={styles.infoButton}
+                onPress={() => setShowInfoModal(true)}
+                activeOpacity={0.7}
+              >
                 <Image
                   source={require('../../assets/images/info-1-2.png')}
                   style={styles.infoIcon}
@@ -208,22 +272,65 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                   </TouchableOpacity>
                 </View>
 
-                <TextInput
-                  style={[
-                    styles.heightInput,
-                    !isValid && currentHeight.length > 0 && styles.heightInputError,
-                  ]}
-                  value={currentHeight}
-                  onChangeText={handleHeightChange}
-                  placeholder={getPlaceholder()}
-                  placeholderTextColor={theme.colors.text.tertiary}
-                  keyboardType={currentUnit === 'cm' ? 'decimal-pad' : 'default'}
-                  maxLength={currentUnit === 'cm' ? 6 : 5}
-                  textAlign="center"
-                  selectTextOnFocus
-                  returnKeyType="done"
-                  onSubmitEditing={Keyboard.dismiss}
-                />
+                {currentUnit === 'cm' ? (
+                  <TextInput
+                    style={[
+                      styles.heightInput,
+                      !isValid && currentHeight.length > 0 && styles.heightInputError,
+                    ]}
+                    value={currentHeight}
+                    onChangeText={handleHeightChange}
+                    placeholder={getPlaceholder()}
+                    placeholderTextColor={theme.colors.text.tertiary}
+                    keyboardType="decimal-pad"
+                    maxLength={6}
+                    textAlign="center"
+                    selectTextOnFocus
+                    returnKeyType="done"
+                    onSubmitEditing={Keyboard.dismiss}
+                  />
+                ) : (
+                  <View style={styles.feetInchesContainer}>
+                    <View style={styles.feetInputContainer}>
+                      <TextInput
+                        style={[
+                          styles.feetInput,
+                          !isValid && styles.heightInputError,
+                        ]}
+                        value={feet}
+                        onChangeText={handleFeetChange}
+                        placeholder="5"
+                        placeholderTextColor={theme.colors.text.tertiary}
+                        keyboardType="numeric"
+                        maxLength={1}
+                        textAlign="center"
+                        selectTextOnFocus
+                        returnKeyType="next"
+                      />
+                      <Text style={styles.unitSymbol}>'</Text>
+                    </View>
+                    
+                    <View style={styles.inchesInputContainer}>
+                      <TextInput
+                        style={[
+                          styles.inchesInput,
+                          !isValid && styles.heightInputError,
+                        ]}
+                        value={inches}
+                        onChangeText={handleInchesChange}
+                        placeholder="7"
+                        placeholderTextColor={theme.colors.text.tertiary}
+                        keyboardType="numeric"
+                        maxLength={2}
+                        textAlign="center"
+                        selectTextOnFocus
+                        returnKeyType="done"
+                        onSubmitEditing={Keyboard.dismiss}
+                      />
+                      <Text style={styles.unitSymbol}>"</Text>
+                    </View>
+                  </View>
+                )}
                 
                 <View style={styles.underline} />
               </View>
@@ -266,6 +373,29 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
           </Animated.View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Question 5 of 6</Text>
+            <Text style={styles.modalText}>
+              Your height is important for calculating body surface area and determining 
+              appropriate medication dosages. Many drugs are dosed based on body size 
+              to ensure optimal therapeutic effects while minimizing side effects.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -407,6 +537,42 @@ const styles = StyleSheet.create({
   heightInputError: {
     color: theme.colors.status.error,
   },
+  feetInchesContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: theme.spacing[2],
+  },
+  feetInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: theme.spacing[3],
+  },
+  inchesInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  feetInput: {
+    fontSize: theme.typography.fontSize['4xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
+    minWidth: 50,
+    marginRight: theme.spacing[1],
+  },
+  inchesInput: {
+    fontSize: theme.typography.fontSize['4xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
+    minWidth: 60,
+    marginRight: theme.spacing[1],
+  },
+  unitSymbol: {
+    fontSize: theme.typography.fontSize['4xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+  },
   underline: {
     width: 120,
     height: 3,
@@ -453,5 +619,32 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.inverse,
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
 });

@@ -12,6 +12,7 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  Modal,
 } from 'react-native';
 import { theme } from '../styles/theme';
 import {
@@ -36,6 +37,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
 }) => {
   const [currentWeight, setCurrentWeight] = useState(weight || getDefaultWeight(unit));
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultWeightUnit());
+  const [showInfoModal, setShowInfoModal] = useState(false);
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -127,7 +129,11 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.infoButton}>
+              <TouchableOpacity 
+                style={styles.infoButton}
+                onPress={() => setShowInfoModal(true)}
+                activeOpacity={0.7}
+              >
                 <Image
                   source={require('../../assets/images/info-1-2.png')}
                   style={styles.infoIcon}
@@ -234,6 +240,29 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
           </Animated.View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Question 4 of 6</Text>
+            <Text style={styles.modalText}>
+              Your weight is essential for calculating proper medication dosages. Most drugs 
+              are dosed based on body weight to ensure you receive the right amount for your 
+              size, maximizing effectiveness while minimizing the risk of side effects.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -418,5 +447,32 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.inverse,
     fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
 });
