@@ -1,228 +1,400 @@
-import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  Image,
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  Animated,
   Keyboard,
-  TouchableWithoutFeedback,
-  Alert,
-  Dimensions
+  Image,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { theme, globalStyles } from '../styles/theme';
 import { validateName, capitalizeName } from '../../lib/smartDefaults';
+import { theme, globalStyles } from '../styles/theme';
 
 interface NameScreenProps {
   value: string;
-  onNext: (value: string) => void;
+  onNext: (name: string) => void;
   onBack: () => void;
 }
 
-const { width, height } = Dimensions.get('window');
-
-export const NameScreen: React.FC<NameScreenProps> = ({ 
-  value, 
-  onNext, 
-  onBack 
+export const NameScreen: React.FC<NameScreenProps> = ({
+  value,
+  onNext,
+  onBack,
 }) => {
-  const [inputValue, setInputValue] = useState(value);
-  const isValid = validateName(inputValue);
+  const [name, setName] = useState(value || '');
+  const [error, setError] = useState('');
+  const [isValid, setIsValid] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+  const shakeAnim = useRef(new Animated.Value(0)).current;
+  const inputRef = useRef<TextInput>(null);
 
-  const handleTextChange = (text: string) => {
-    const cleanText = text.replace(/[^a-zA-Z\s'-]/g, '');
-    setInputValue(cleanText);
+  useEffect(() => {
+    // Entry animation
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Auto-focus input after animation
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  const validateInput = (text: string) => {
+    if (!text.trim()) {
+      setError('');
+      setIsValid(false);
+      return;
+    }
+
+    if (text.trim().length < 2) {
+      setError('Name must be at least 2 characters');
+      setIsValid(false);
+      return;
+    }
+
+    if (!validateName(text)) {
+      setError('Please enter a valid name (letters, spaces, apostrophes, and hyphens only)');
+      setIsValid(false);
+      return;
+    }
+
+    setError('');
+    setIsValid(true);
+  };
+
+  const handleNameChange = (text: string) => {
+    setName(text);
+    validateInput(text);
   };
 
   const handleNext = () => {
     if (!isValid) {
-      Alert.alert(
-        'Invalid Name',
-        'Please enter a valid name with at least 2 characters.',
-        [{ text: 'OK' }]
-      );
+      // Shake animation for invalid input
+      Animated.sequence([
+        Animated.timing(shakeAnim, {
+          toValue: 10,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: -10,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 10,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(shakeAnim, {
+          toValue: 0,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+      
+      inputRef.current?.focus();
       return;
     }
-    
-    const formattedName = capitalizeName(inputValue);
-    onNext(formattedName);
+
+    Keyboard.dismiss();
+    const capitalizedName = capitalizeName(name);
+    onNext(capitalizedName);
   };
 
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <View style={styles.container}>
-        <StatusBar style="dark" />
-        
-        <View style={styles.topSection}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
+    <SafeAreaView style={styles.container}>
+      <Animated.View
+        style={[
+          styles.content,
+          {
+            opacity: fadeAnim,
+            transform: [{ translateY: slideAnim }],
+          },
+        ]}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onBack} style={styles.backButton}>
             <Image
               source={require('../../assets/images/chevron-left-5-1-4.png')}
               style={styles.backIcon}
             />
           </TouchableOpacity>
-          
-          <Text style={styles.questionCounter}>Question 1 of 6</Text>
-          <Text style={styles.title}>What is your name?</Text>
-          
-          <View style={[styles.inputContainer, !isValid && inputValue.length > 0 && styles.inputError]}>
-            <TextInput
-              style={styles.input}
-              placeholder="First name"
-              placeholderTextColor="#9b9696"
-              value={inputValue}
-              onChangeText={handleTextChange}
-              autoCapitalize="words"
-              autoCorrect={false}
-              maxLength={50}
-              returnKeyType="done"
-              onSubmitEditing={Keyboard.dismiss}
-              blurOnSubmit={true}
-            />
-          </View>
-          
-          {!isValid && inputValue.length > 0 && (
-            <Text style={styles.errorText}>
-              Name must be at least 2 characters and contain only letters
-            </Text>
-          )}
+          <Text style={styles.progressText}>Question 1 of 8</Text>
         </View>
 
-        <View style={styles.bottomSection}>
+        {/* Main Content */}
+        <View style={styles.mainContent}>
+          <View style={styles.titleSection}>
+            <Text style={styles.title}>What's your name?</Text>
+            <Text style={styles.subtitle}>
+              We'll use this to personalize your experience and create your health profile.
+            </Text>
+          </View>
+
+          {/* Input Section */}
+          <Animated.View
+            style={[
+              styles.inputSection,
+              {
+                transform: [{ translateX: shakeAnim }],
+              },
+            ]}
+          >
+            <View style={styles.inputContainer}>
+              <Text style={styles.inputLabel}>First Name</Text>
+              <TextInput
+                ref={inputRef}
+                style={[
+                  styles.input,
+                  isFocused && styles.inputFocused,
+                  error && styles.inputError,
+                  isValid && !error && styles.inputValid,
+                ]}
+                value={name}
+                onChangeText={handleNameChange}
+                onFocus={() => setIsFocused(true)}
+                onBlur={() => setIsFocused(false)}
+                placeholder="Enter your first name"
+                placeholderTextColor={theme.colors.text.tertiary}
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={handleNext}
+              />
+              
+              {/* Error Message */}
+              {error && (
+                <Animated.View style={styles.errorContainer}>
+                  <Text style={styles.errorText}>{error}</Text>
+                </Animated.View>
+              )}
+              
+              {/* Success Indicator */}
+              {isValid && !error && (
+                <Animated.View style={styles.successContainer}>
+                  <Text style={styles.successText}>✓ Looks good!</Text>
+                </Animated.View>
+              )}
+            </View>
+          </Animated.View>
+
+          {/* Helper Text */}
+          <View style={styles.helperSection}>
+            <Text style={styles.helperText}>
+              Your name will be used to personalize your dosage recommendations and create a secure health profile.
+            </Text>
+          </View>
+        </View>
+
+        {/* Decorative Elements */}
+        <View style={styles.decorativeContainer}>
           <View style={[styles.decorativeShape, styles.shape1]} />
           <View style={[styles.decorativeShape, styles.shape2]} />
-          
-          <TouchableOpacity 
-            style={[styles.nextButton, !isValid && styles.nextButtonDisabled]} 
+        </View>
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={[
+              styles.nextButton,
+              !isValid && styles.nextButtonDisabled,
+            ]}
             onPress={handleNext}
             disabled={!isValid}
           >
-            <Text style={[styles.nextButtonText, !isValid && styles.nextButtonTextDisabled]}>
-              Next
-            </Text>
+            <Text style={styles.nextButtonText}>Continue</Text>
+            <Text style={styles.nextButtonArrow}>→</Text>
           </TouchableOpacity>
         </View>
-      </View>
-    </TouchableWithoutFeedback>
+      </Animated.View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
-    overflow: 'hidden',
+    backgroundColor: theme.colors.background,
   },
-  topSection: {
-    width: 366,
-    height: 402,
-    position: 'relative',
+  content: {
+    flex: 1,
+    paddingHorizontal: theme.spacing[6],
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: theme.spacing[4],
+    marginBottom: theme.spacing[6],
   },
   backButton: {
-    position: 'absolute',
-    top: 43,
-    left: 12,
-    padding: 8,
+    padding: theme.spacing[2],
   },
   backIcon: {
-    width: 31,
-    height: 31,
+    width: 24,
+    height: 24,
+    tintColor: theme.colors.primary,
   },
-  questionCounter: {
-    position: 'absolute',
-    top: 49,
-    left: 144,
-    fontWeight: '600',
-    fontSize: 14,
-    color: '#00000066',
-    textAlign: 'center',
+  progressText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    fontWeight: '500',
+  },
+  mainContent: {
+    flex: 1,
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  titleSection: {
+    marginBottom: theme.spacing[10],
+    alignItems: 'center',
   },
   title: {
-    position: 'absolute',
-    top: 217,
-    left: 29,
-    fontWeight: 'bold',
-    fontSize: 26,
-    color: '#000000',
+    fontSize: theme.typography.fontSize['4xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[4],
+  },
+  subtitle: {
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: theme.typography.fontSize.lg * theme.typography.lineHeight.relaxed,
+    paddingHorizontal: theme.spacing[4],
+  },
+  inputSection: {
+    marginBottom: theme.spacing[8],
   },
   inputContainer: {
-    position: 'absolute',
-    top: 277,
-    left: 25,
-    width: 341,
-    height: 60,
-    backgroundColor: '#f5f5f5',
-    borderWidth: 1,
-    borderColor: '#000000',
-    borderRadius: 15,
+    marginBottom: theme.spacing[4],
+  },
+  inputLabel: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: '600',
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[2],
   },
   input: {
-    flex: 1,
-    paddingHorizontal: 29,
-    paddingVertical: 14,
-    fontSize: 20,
-    color: '#000000',
+    backgroundColor: theme.colors.backgroundLight,
+    borderWidth: 2,
+    borderColor: theme.colors.border.light,
+    borderRadius: theme.borderRadius.lg,
+    paddingVertical: theme.spacing[5],
+    paddingHorizontal: theme.spacing[5],
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.text.primary,
+    ...theme.shadows.sm,
+  },
+  inputFocused: {
+    borderColor: theme.colors.primary,
+    ...theme.shadows.base,
   },
   inputError: {
-    borderColor: theme.colors.error,
-    borderWidth: 2,
+    borderColor: theme.colors.status.error,
+  },
+  inputValid: {
+    borderColor: theme.colors.status.success,
+  },
+  errorContainer: {
+    marginTop: theme.spacing[2],
   },
   errorText: {
-    position: 'absolute',
-    top: 345,
-    left: 25,
-    right: 25,
-    fontSize: 14,
-    color: theme.colors.error,
-    textAlign: 'center',
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.status.error,
+    fontWeight: '500',
   },
-  bottomSection: {
+  successContainer: {
+    marginTop: theme.spacing[2],
+  },
+  successText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.status.success,
+    fontWeight: '500',
+  },
+  helperSection: {
+    paddingHorizontal: theme.spacing[4],
+  },
+  helperText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.tertiary,
+    textAlign: 'center',
+    lineHeight: theme.typography.fontSize.sm * theme.typography.lineHeight.relaxed,
+  },
+  decorativeContainer: {
     position: 'absolute',
-    width: 846,
-    height: 596,
-    top: 437,
-    left: -160,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 400,
+    zIndex: 1,
   },
   decorativeShape: {
     position: 'absolute',
-    backgroundColor: '#e9f6f2',
-    borderRadius: 70,
+    backgroundColor: theme.colors.primaryLight,
+    borderRadius: theme.borderRadius['3xl'],
+    opacity: 0.3,
   },
   shape1: {
-    width: 290,
-    height: 290,
-    top: 258,
-    left: 47,
-    transform: [{ rotate: '-65.32deg' }],
+    width: 200,
+    height: 200,
+    bottom: 100,
+    left: -50,
+    transform: [{ rotate: '-25deg' }],
   },
   shape2: {
-    width: 402,
-    height: 430,
-    top: 38,
-    left: 402,
-    transform: [{ rotate: '-12.47deg' }],
+    width: 250,
+    height: 300,
+    bottom: 50,
+    right: -80,
+    transform: [{ rotate: '15deg' }],
+  },
+  footer: {
+    paddingVertical: theme.spacing[6],
+    zIndex: 3,
   },
   nextButton: {
-    position: 'absolute',
-    width: 338,
-    height: 63,
-    top: 305,
-    left: 185,
-    backgroundColor: '#3ba99c',
-    borderRadius: 30,
+    backgroundColor: theme.colors.primary,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    paddingVertical: theme.spacing[5],
+    borderRadius: theme.borderRadius.xl,
+    ...theme.shadows.lg,
   },
   nextButtonDisabled: {
-    backgroundColor: '#b4ccc7',
+    backgroundColor: theme.colors.gray[400],
+    ...theme.shadows.sm,
   },
   nextButtonText: {
-    fontWeight: 'bold',
-    fontSize: 20,
-    color: '#ffffff',
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: '700',
+    color: theme.colors.text.inverse,
+    marginRight: theme.spacing[2],
   },
-  nextButtonTextDisabled: {
-    color: '#ffffff',
+  nextButtonArrow: {
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.text.inverse,
+    fontWeight: '600',
   },
 });

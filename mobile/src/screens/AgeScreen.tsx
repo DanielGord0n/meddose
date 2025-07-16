@@ -1,7 +1,16 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView, Dimensions } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { theme, globalStyles } from '../styles/theme';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  ScrollView,
+  SafeAreaView,
+  Animated,
+  Dimensions,
+} from 'react-native';
+import { theme } from '../styles/theme';
 import { generateBirthYears, getDefaultBirthYear, getAgeFromBirthYear } from '../../lib/smartDefaults';
 
 interface AgeScreenProps {
@@ -10,42 +19,80 @@ interface AgeScreenProps {
   onBack: () => void;
 }
 
-export const AgeScreen: React.FC<AgeScreenProps> = ({ 
-  value, 
-  onNext, 
-  onBack
+const { width } = Dimensions.get('window');
+
+export const AgeScreen: React.FC<AgeScreenProps> = ({
+  value,
+  onNext,
+  onBack,
 }) => {
-  // Use smart defaults - current birth years and default selection
   const years = generateBirthYears();
   const [selectedYear, setSelectedYear] = useState(value || getDefaultBirthYear());
   const scrollViewRef = useRef<ScrollView>(null);
+  
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+  const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
+
   const isValid = selectedYear.length > 0;
 
-  const handleNext = () => {
-    if (isValid) {
-      onNext(selectedYear);
-    }
-  };
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.timing(buttonScaleAnim, {
+        toValue: 1,
+        duration: 400,
+        delay: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
 
-  // Auto-scroll to selected year on mount and when selection changes
   useEffect(() => {
     if (selectedYear && scrollViewRef.current) {
       const selectedIndex = years.indexOf(selectedYear);
       if (selectedIndex >= 0) {
-        // Scroll to position the selected year in the center
         const itemHeight = 60;
-        const visibleHeight = 240; // Height of visible picker area
+        const visibleHeight = 240;
         const scrollPosition = selectedIndex * itemHeight - (visibleHeight / 2) + (itemHeight / 2);
         
         setTimeout(() => {
-          scrollViewRef.current?.scrollTo({ 
-            y: Math.max(0, scrollPosition), 
-            animated: true 
+          scrollViewRef.current?.scrollTo({
+            y: Math.max(0, scrollPosition),
+            animated: true,
           });
         }, 150);
       }
     }
   }, [selectedYear, years]);
+
+  const handleNext = () => {
+    if (isValid) {
+      Animated.sequence([
+        Animated.timing(buttonScaleAnim, {
+          toValue: 0.95,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(buttonScaleAnim, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        onNext(selectedYear);
+      });
+    }
+  };
 
   const getDisplayAge = () => {
     const age = getAgeFromBirthYear(selectedYear);
@@ -53,106 +100,139 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      
-      {/* Top section with question */}
-      <View style={styles.topSection}>
-        {/* Back button */}
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Image
-            source={require('../../assets/images/chevron-left-5-1-4.png')}
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        
-        {/* Question counter */}
-        <Text style={styles.questionCounter}>Question 3 of 6</Text>
-        
-        {/* Info button */}
-        <TouchableOpacity style={styles.infoButton}>
-          <Image
-            source={require('../../assets/images/info-1-2.png')}
-            style={styles.infoIcon}
-          />
-        </TouchableOpacity>
-        
-        {/* Question title */}
-        <Text style={styles.title}>What year were you born?</Text>
-        
-        {/* Age display */}
-        {selectedYear && (
-          <Text style={styles.ageDisplay}>
-            Born in {selectedYear}{getDisplayAge()}
+    <SafeAreaView style={styles.container}>
+      <Animated.View
+        style={[
+          styles.content,
+          {
+            opacity: fadeAnim,
+            transform: [{ translateY: slideAnim }],
+          },
+        ]}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={onBack}>
+            <Image
+              source={require('../../assets/images/chevron-left-5-1-4.png')}
+              style={styles.backIcon}
+            />
+          </TouchableOpacity>
+
+          <View style={styles.progressContainer}>
+            <Text style={styles.questionCounter}>Question 3 of 6</Text>
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, { width: '50%' }]} />
+            </View>
+          </View>
+
+          <TouchableOpacity style={styles.infoButton}>
+            <Image
+              source={require('../../assets/images/info-1-2.png')}
+              style={styles.infoIcon}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Question Section */}
+        <View style={styles.questionSection}>
+          <Text style={styles.questionTitle}>What year were you born?</Text>
+          <Text style={styles.questionSubtitle}>
+            This helps us provide age-appropriate dosage recommendations
           </Text>
-        )}
-        
-        {/* Year picker container */}
-        <View style={styles.pickerContainer}>
-          {/* Selection indicator overlay */}
-          <View style={styles.selectionIndicator} />
           
+          {selectedYear && (
+            <View style={styles.selectedInfo}>
+              <Text style={styles.selectedYearText}>
+                {selectedYear}{getDisplayAge()}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Year Picker */}
+        <View style={styles.pickerContainer}>
+          <View style={styles.pickerOverlay} />
           <ScrollView
             ref={scrollViewRef}
-            style={styles.scrollView}
+            style={styles.yearPicker}
             showsVerticalScrollIndicator={false}
             snapToInterval={60}
             decelerationRate="fast"
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={styles.pickerContent}
           >
-            {/* Top padding for centering */}
-            <View style={{ height: 120 }} />
-            
             {years.map((year, index) => {
               const isSelected = year === selectedYear;
-              const selectedIndex = years.indexOf(selectedYear);
-              const distance = Math.abs(selectedIndex - index);
-              const isNearSelected = distance <= 2;
-              
+              const distance = Math.abs(years.indexOf(selectedYear) - index);
+              const opacity = Math.max(0.3, 1 - distance * 0.15);
+              const scale = isSelected ? 1 : Math.max(0.8, 1 - distance * 0.05);
+
               return (
                 <TouchableOpacity
                   key={year}
                   style={[
                     styles.yearItem,
-                    isSelected && styles.yearItemSelected
+                    isSelected && styles.yearItemSelected,
                   ]}
                   onPress={() => setSelectedYear(year)}
                   activeOpacity={0.7}
                 >
-                  <Text style={[
-                    styles.yearText,
-                    isSelected && styles.yearTextSelected,
-                    !isNearSelected && styles.yearTextFaded
-                  ]}>
+                  <Animated.Text
+                    style={[
+                      styles.yearText,
+                      isSelected && styles.yearTextSelected,
+                      {
+                        opacity,
+                        transform: [{ scale }],
+                      },
+                    ]}
+                  >
                     {year}
-                  </Text>
+                  </Animated.Text>
+                  {isSelected && (
+                    <Text style={styles.ageHint}>
+                      {getAgeFromBirthYear(year)} years old
+                    </Text>
+                  )}
                 </TouchableOpacity>
               );
             })}
-            
-            {/* Bottom padding for centering */}
-            <View style={{ height: 120 }} />
           </ScrollView>
         </View>
-      </View>
 
-      {/* Bottom section with decorative elements and next button */}
-      <View style={styles.bottomSection}>
-        {/* Decorative background shapes */}
-        <View style={[styles.decorativeShape, styles.shape1]} />
-        <View style={[styles.decorativeShape, styles.shape2]} />
-        
-        <TouchableOpacity 
-          style={[styles.nextButton, !isValid && styles.nextButtonDisabled]} 
-          onPress={handleNext}
-          disabled={!isValid}
+        {/* Continue Button */}
+        <Animated.View
+          style={[
+            styles.buttonContainer,
+            {
+              transform: [{ scale: buttonScaleAnim }],
+            },
+          ]}
         >
-          <Text style={[styles.nextButtonText, !isValid && styles.nextButtonTextDisabled]}>
-            Next
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          <TouchableOpacity
+            style={[
+              styles.continueButton,
+              !isValid && styles.continueButtonDisabled,
+            ]}
+            onPress={handleNext}
+            disabled={!isValid}
+            activeOpacity={0.8}
+          >
+            <Text
+              style={[
+                styles.continueButtonText,
+                !isValid && styles.continueButtonTextDisabled,
+              ]}
+            >
+              Continue
+            </Text>
+            <View style={styles.buttonArrow}>
+              <Text style={styles.buttonArrowText}>→</Text>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
+      </Animated.View>
+    </SafeAreaView>
   );
 };
 
@@ -161,159 +241,182 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  topSection: {
-    height: 580,
-    position: 'relative',
+  content: {
+    flex: 1,
+    paddingHorizontal: theme.spacing[6],
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: theme.spacing[4],
+    marginBottom: theme.spacing[8],
   },
   backButton: {
-    position: 'absolute',
-    top: 43,
-    left: 12,
-    padding: 8,
-    zIndex: 2,
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.base,
+    backgroundColor: theme.colors.backgroundLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...theme.shadows.sm,
   },
   backIcon: {
-    width: 31,
-    height: 31,
+    width: 20,
+    height: 20,
+    tintColor: theme.colors.text.primary,
+  },
+  progressContainer: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[4],
   },
   questionCounter: {
-    position: 'absolute',
-    top: 49,
-    left: 144,
-    width: 103,
-    ...globalStyles.questionCounter,
-    zIndex: 2,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: '600',
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[2],
   },
-  infoButton: {
-    position: 'absolute',
-    top: 47,
-    right: 46,
-    padding: 8,
-    zIndex: 2,
-  },
-  infoIcon: {
-    width: 21,
-    height: 21,
-  },
-  title: {
-    position: 'absolute',
-    top: 169,
-    left: 29,
-    width: 335,
-    fontSize: 25,
-    fontWeight: 'bold',
-    color: theme.colors.black,
-    textAlign: 'center',
-    zIndex: 2,
-  },
-  ageDisplay: {
-    position: 'absolute',
-    top: 210,
-    left: 29,
-    width: 335,
-    fontSize: 16,
-    color: theme.colors.gray,
-    textAlign: 'center',
-    zIndex: 2,
-  },
-  pickerContainer: {
-    position: 'absolute',
-    top: 258,
-    left: 25,
-    width: 341,
-    height: 280,
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 15,
+  progressBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: theme.colors.gray[200],
+    borderRadius: theme.borderRadius.full,
     overflow: 'hidden',
   },
-  scrollView: {
-    flex: 1,
+  progressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.full,
   },
-  scrollContent: {
-    paddingHorizontal: 20,
+  infoButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.base,
+    backgroundColor: theme.colors.backgroundLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...theme.shadows.sm,
+  },
+  infoIcon: {
+    width: 20,
+    height: 20,
+    tintColor: theme.colors.text.secondary,
+  },
+  questionSection: {
+    alignItems: 'center',
+    marginBottom: theme.spacing[8],
+  },
+  questionTitle: {
+    fontSize: theme.typography.fontSize['3xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[3],
+  },
+  questionSubtitle: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: theme.typography.fontSize.base * theme.typography.lineHeight.relaxed,
+    paddingHorizontal: theme.spacing[4],
+  },
+  selectedInfo: {
+    marginTop: theme.spacing[4],
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[6],
+    backgroundColor: theme.colors.primaryLight,
+    borderRadius: theme.borderRadius.lg,
+    ...theme.shadows.sm,
+  },
+  selectedYearText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '600',
+    color: theme.colors.primary,
+    textAlign: 'center',
+  },
+  pickerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    position: 'relative',
+    marginVertical: theme.spacing[6],
+  },
+  pickerOverlay: {
+    position: 'absolute',
+    top: '40%',
+    left: 0,
+    right: 0,
+    height: 60,
+    backgroundColor: theme.colors.primaryLight,
+    borderRadius: theme.borderRadius.base,
+    opacity: 0.3,
+    zIndex: 1,
+  },
+  yearPicker: {
+    height: 240,
+  },
+  pickerContent: {
+    paddingVertical: 90,
   },
   yearItem: {
     height: 60,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: theme.spacing[4],
   },
   yearItemSelected: {
-    // Selected styling handled by overlay
+    zIndex: 2,
   },
   yearText: {
-    fontSize: 24,
-    color: theme.colors.black,
-    fontWeight: '400',
+    fontSize: theme.typography.fontSize['2xl'],
+    fontWeight: '600',
+    color: theme.colors.text.tertiary,
   },
   yearTextSelected: {
-    color: theme.colors.black,
-    fontWeight: '600',
+    color: theme.colors.text.primary,
+    fontWeight: '700',
   },
-  yearTextFaded: {
-    opacity: 0.4,
-    fontSize: 20,
+  ageHint: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginTop: theme.spacing[1],
   },
-  selectionIndicator: {
-    position: 'absolute',
-    top: 120,
-    left: 20,
-    right: 20,
-    height: 60,
-    backgroundColor: 'rgba(59, 169, 156, 0.06)',
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'rgba(59, 169, 156, 0.15)',
-    zIndex: 1,
-    pointerEvents: 'none',
+  buttonContainer: {
+    paddingBottom: theme.spacing[8],
   },
-  bottomSection: {
-    flex: 1,
-    position: 'relative',
-    justifyContent: 'flex-end',
-    paddingBottom: 60,
-  },
-  decorativeShape: {
-    position: 'absolute',
-    backgroundColor: '#e9f6f2',
-  },
-  shape1: {
-    width: 290,
-    height: 290,
-    borderRadius: 70,
-    top: 258,
-    left: -113,
-    transform: [{ rotate: '-65.32deg' }],
-  },
-  shape2: {
-    width: 402,
-    height: 430,
-    borderRadius: 70,
-    top: 38,
-    left: 242,
-    transform: [{ rotate: '-12.47deg' }],
-  },
-  nextButton: {
+  continueButton: {
     backgroundColor: theme.colors.primary,
-    width: 338,
-    height: 63,
-    borderRadius: 30,
+    borderRadius: theme.borderRadius.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing[5],
+    paddingHorizontal: theme.spacing[6],
+    ...theme.shadows.lg,
+  },
+  continueButtonDisabled: {
+    backgroundColor: theme.colors.gray[300],
+  },
+  continueButtonText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '700',
+    color: theme.colors.text.inverse,
+    marginRight: theme.spacing[2],
+  },
+  continueButtonTextDisabled: {
+    color: theme.colors.text.tertiary,
+  },
+  buttonArrow: {
+    width: 24,
+    height: 24,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center',
-    zIndex: 1,
   },
-  nextButtonDisabled: {
-    backgroundColor: theme.colors.grayLight,
-  },
-  nextButtonText: {
-    color: theme.colors.white,
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  nextButtonTextDisabled: {
-    color: theme.colors.white,
+  buttonArrowText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.inverse,
+    fontWeight: '600',
   },
 });
