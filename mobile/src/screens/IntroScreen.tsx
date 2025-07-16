@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, Dimensions } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { theme, globalStyles } from '../styles/theme';
 
 interface IntroScreenProps {
@@ -12,7 +13,9 @@ const { width, height } = Dimensions.get('window');
 export const IntroScreen: React.FC<IntroScreenProps> = ({ onNext, onLogin }) => {
   return (
     <View style={styles.container}>
-      {/* Top curved section with content */}
+      <StatusBar style="dark" />
+      
+      {/* Top section with ellipse background and content */}
       <View style={styles.topSection}>
         <Image
           source={require('../../assets/images/aptamer-logo-2-removebg-preview-1-2.png')}
@@ -35,8 +38,8 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({ onNext, onLogin }) => 
           Just a few quick questions to get started.
         </Text>
         
-        <TouchableOpacity style={[globalStyles.button, styles.beginButton]} onPress={onNext}>
-          <Text style={globalStyles.buttonText}>Let's Begin</Text>
+        <TouchableOpacity style={styles.beginButton} onPress={onNext}>
+          <Text style={styles.beginButtonText}>Let's Begin</Text>
         </TouchableOpacity>
         
         <TouchableOpacity onPress={onLogin}>
@@ -50,9 +53,13 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({ onNext, onLogin }) => 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    width: width,
+    height: height,
+    backgroundColor: '#f5f5f5', // neutral-100
+    overflow: 'hidden',
   },
   topSection: {
+    width: 342,
     height: 402,
     position: 'relative',
     overflow: 'hidden',
@@ -69,55 +76,71 @@ const styles = StyleSheet.create({
     width: 300,
     top: 237,
     left: 42,
-    fontSize: 45,
     fontWeight: 'bold',
-    color: theme.colors.black,
+    fontSize: 45,
+    color: '#000000',
     lineHeight: 51.7,
   },
   bottomSection: {
-    flex: 1,
-    position: 'relative',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 40,
+    position: 'absolute',
+    width: 858,
+    height: 608,
+    top: 437,
+    left: -172,
   },
   decorativeShape: {
     position: 'absolute',
-    backgroundColor: theme.colors.primaryLight,
+    backgroundColor: '#e4f2f0',
+    borderRadius: 70,
   },
   shape1: {
     width: 290,
     height: 290,
-    borderRadius: 70,
     top: 258,
-    left: -113,
+    left: 59,
     transform: [{ rotate: '-50.03deg' }],
   },
   shape2: {
     width: 402,
     height: 430,
-    borderRadius: 70,
     top: 38,
-    left: 242,
+    left: 414,
     transform: [{ rotate: '-12.47deg' }],
   },
   subtitle: {
-    ...globalStyles.subtitle,
+    position: 'absolute',
     width: 280,
-    marginBottom: 40,
-    zIndex: 1,
+    top: 23,
+    left: 217,
+    fontWeight: 'normal',
+    fontSize: 22,
+    color: '#000000',
+    lineHeight: 22,
   },
   beginButton: {
+    position: 'absolute',
     width: 338,
     height: 63,
-    marginBottom: 24,
-    zIndex: 1,
+    top: 272,
+    left: 198,
+    backgroundColor: '#3ba99c',
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  beginButtonText: {
+    fontWeight: 'bold',
+    fontSize: 20,
+    color: '#ffffff',
   },
   loginText: {
-    fontSize: 17,
-    color: theme.colors.black,
-    textDecorationLine: 'underline',
+    position: 'absolute',
+    width: 205,
+    top: 352,
+    left: 265,
     fontWeight: '500',
-    zIndex: 1,
+    fontSize: 17,
+    color: '#000000',
+    textDecorationLine: 'underline',
   },
 });

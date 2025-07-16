@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Image, StyleSheet, Dimensions } from 'react-native';
+import { View, Image, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
 import { theme } from '../styles/theme';
 
 interface SplashScreenProps {
@@ -18,25 +18,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
   }, [onComplete]);
 
   return (
-    <View style={styles.container}>
+    <TouchableOpacity style={styles.container} onPress={onComplete} activeOpacity={1}>
       <Image
         source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
         style={styles.logo}
         resizeMode="contain"
       />
-    </View>
+    </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.primaryDark,
+    width: width,
+    height: height,
+    backgroundColor: '#1c3633', // Matches Figma design exactly
     justifyContent: 'center',
     alignItems: 'center',
   },
   logo: {
     width: 266,
     height: 266,
+    position: 'absolute',
+    top: 269,
+    left: (width - 266) / 2, // Center horizontally
   },
 });

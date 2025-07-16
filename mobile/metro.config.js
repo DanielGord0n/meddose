@@ -1,5 +1,8 @@
-const { getDefaultConfig } = require("expo/metro-config")
+const { getDefaultConfig } = require("expo/metro-config");
 
-const config = getDefaultConfig(__dirname)
+const config = getDefaultConfig(__dirname);
 
-module.exports = config
+config.resolver.assetExts.push("svg");
+config.resolver.sourceExts.push("ts", "tsx", "js", "jsx", "json");
+
+module.exports = config;

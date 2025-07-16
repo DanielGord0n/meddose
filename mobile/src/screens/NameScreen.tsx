@@ -8,7 +8,8 @@ import {
   Image,
   Keyboard,
   TouchableWithoutFeedback,
-  Alert
+  Alert,
+  Dimensions
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme, globalStyles } from '../styles/theme';
@@ -20,6 +21,8 @@ interface NameScreenProps {
   onBack: () => void;
 }
 
+const { width, height } = Dimensions.get('window');
+
 export const NameScreen: React.FC<NameScreenProps> = ({ 
   value, 
   onNext, 
@@ -29,7 +32,6 @@ export const NameScreen: React.FC<NameScreenProps> = ({
   const isValid = validateName(inputValue);
 
   const handleTextChange = (text: string) => {
-    // Allow only letters, spaces, apostrophes, and hyphens
     const cleanText = text.replace(/[^a-zA-Z\s'-]/g, '');
     setInputValue(cleanText);
   };
@@ -44,7 +46,6 @@ export const NameScreen: React.FC<NameScreenProps> = ({
       return;
     }
     
-    // Capitalize the name properly before passing it on
     const formattedName = capitalizeName(inputValue);
     onNext(formattedName);
   };
@@ -54,60 +55,54 @@ export const NameScreen: React.FC<NameScreenProps> = ({
       <View style={styles.container}>
         <StatusBar style="dark" />
         
-        {/* Top section with question */}
         <View style={styles.topSection}>
-        {/* Back button */}
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Image
-            source={require('../../assets/images/chevron-left-5-1-4.png')}
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        
-        {/* Question counter */}
-        <Text style={styles.questionCounter}>Question 1 of 6</Text>
-        
-        {/* Question title */}
-        <Text style={styles.title}>What is your name?</Text>
-        
-        {/* Input field */}
-        <TextInput
-          style={[styles.input, !isValid && inputValue.length > 0 && styles.inputError]}
-          placeholder="First name"
-          placeholderTextColor={theme.colors.gray}
-          value={inputValue}
-          onChangeText={handleTextChange}
-          autoCapitalize="words"
-          autoCorrect={false}
-          maxLength={50}
-          returnKeyType="done"
-          onSubmitEditing={Keyboard.dismiss}
-          blurOnSubmit={true}
-        />
-        
-        {!isValid && inputValue.length > 0 && (
-          <Text style={styles.errorText}>
-            Name must be at least 2 characters and contain only letters
-          </Text>
-        )}
-      </View>
+          <TouchableOpacity style={styles.backButton} onPress={onBack}>
+            <Image
+              source={require('../../assets/images/chevron-left-5-1-4.png')}
+              style={styles.backIcon}
+            />
+          </TouchableOpacity>
+          
+          <Text style={styles.questionCounter}>Question 1 of 6</Text>
+          <Text style={styles.title}>What is your name?</Text>
+          
+          <View style={[styles.inputContainer, !isValid && inputValue.length > 0 && styles.inputError]}>
+            <TextInput
+              style={styles.input}
+              placeholder="First name"
+              placeholderTextColor="#9b9696"
+              value={inputValue}
+              onChangeText={handleTextChange}
+              autoCapitalize="words"
+              autoCorrect={false}
+              maxLength={50}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
+              blurOnSubmit={true}
+            />
+          </View>
+          
+          {!isValid && inputValue.length > 0 && (
+            <Text style={styles.errorText}>
+              Name must be at least 2 characters and contain only letters
+            </Text>
+          )}
+        </View>
 
-      {/* Bottom section with decorative elements and next button */}
-      <View style={styles.bottomSection}>
-        {/* Decorative background shapes */}
-        <View style={[styles.decorativeShape, styles.shape1]} />
-        <View style={[styles.decorativeShape, styles.shape2]} />
-        
-        <TouchableOpacity 
-          style={[styles.nextButton, !isValid && styles.nextButtonDisabled]} 
-          onPress={handleNext}
-          disabled={!isValid}
-        >
-          <Text style={[styles.nextButtonText, !isValid && styles.nextButtonTextDisabled]}>
-            Next
-          </Text>
-        </TouchableOpacity>
-      </View>
+        <View style={styles.bottomSection}>
+          <View style={[styles.decorativeShape, styles.shape1]} />
+          <View style={[styles.decorativeShape, styles.shape2]} />
+          
+          <TouchableOpacity 
+            style={[styles.nextButton, !isValid && styles.nextButtonDisabled]} 
+            onPress={handleNext}
+            disabled={!isValid}
+          >
+            <Text style={[styles.nextButtonText, !isValid && styles.nextButtonTextDisabled]}>
+              Next
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </TouchableWithoutFeedback>
   );
@@ -116,9 +111,11 @@ export const NameScreen: React.FC<NameScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: '#f5f5f5',
+    overflow: 'hidden',
   },
   topSection: {
+    width: 366,
     height: 402,
     position: 'relative',
   },
@@ -136,31 +133,36 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 49,
     left: 144,
-    width: 103,
-    ...globalStyles.questionCounter,
+    fontWeight: '600',
+    fontSize: 14,
+    color: '#00000066',
+    textAlign: 'center',
   },
   title: {
     position: 'absolute',
     top: 217,
     left: 29,
-    width: 335,
-    ...globalStyles.title,
-    textAlign: 'left',
+    fontWeight: 'bold',
+    fontSize: 26,
+    color: '#000000',
   },
-  input: {
+  inputContainer: {
     position: 'absolute',
     top: 277,
     left: 25,
     width: 341,
     height: 60,
-    backgroundColor: theme.colors.background,
+    backgroundColor: '#f5f5f5',
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: '#000000',
     borderRadius: 15,
-    paddingHorizontal: 24,
-    paddingVertical: 18,
+  },
+  input: {
+    flex: 1,
+    paddingHorizontal: 29,
+    paddingVertical: 14,
     fontSize: 20,
-    color: theme.colors.black,
+    color: '#000000',
   },
   inputError: {
     borderColor: theme.colors.error,
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     position: 'absolute',
-    top: 305,
+    top: 345,
     left: 25,
     right: 25,
     fontSize: 14,
@@ -176,50 +178,51 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   bottomSection: {
-    flex: 1,
-    position: 'relative',
-    justifyContent: 'flex-end',
-    paddingBottom: 60,
+    position: 'absolute',
+    width: 846,
+    height: 596,
+    top: 437,
+    left: -160,
   },
   decorativeShape: {
     position: 'absolute',
     backgroundColor: '#e9f6f2',
+    borderRadius: 70,
   },
   shape1: {
     width: 290,
     height: 290,
-    borderRadius: 70,
     top: 258,
-    left: -113,
+    left: 47,
     transform: [{ rotate: '-65.32deg' }],
   },
   shape2: {
     width: 402,
     height: 430,
-    borderRadius: 70,
     top: 38,
-    left: 242,
+    left: 402,
     transform: [{ rotate: '-12.47deg' }],
   },
   nextButton: {
-    backgroundColor: theme.colors.primary,
+    position: 'absolute',
     width: 338,
     height: 63,
+    top: 305,
+    left: 185,
+    backgroundColor: '#3ba99c',
     borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center',
-    zIndex: 1,
   },
   nextButtonDisabled: {
-    backgroundColor: theme.colors.grayLight,
+    backgroundColor: '#b4ccc7',
   },
   nextButtonText: {
-    color: theme.colors.white,
-    fontSize: 20,
     fontWeight: 'bold',
+    fontSize: 20,
+    color: '#ffffff',
   },
   nextButtonTextDisabled: {
-    color: theme.colors.white,
+    color: '#ffffff',
   },
 });

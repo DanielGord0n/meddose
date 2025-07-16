@@ -21,7 +21,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      {/* Top curved section with welcome message */}
+      
       <View style={styles.topSection}>
         <Image
           source={require('../../assets/images/aptamer-logo-2-removebg-preview-1-2.png')}
@@ -38,13 +38,10 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         </Text>
       </View>
 
-      {/* Bottom section with decorative elements and navigation */}
       <View style={styles.bottomSection}>
-        {/* Decorative background shapes */}
         <View style={[styles.decorativeShape, styles.shape1]} />
         <View style={[styles.decorativeShape, styles.shape2]} />
         
-        {/* Begin button */}
         <TouchableOpacity style={styles.beginButton} onPress={onStartAssessment}>
           <Text style={styles.beginButtonText}>Let's Begin</Text>
           <Image
@@ -53,9 +50,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           />
         </TouchableOpacity>
         
-        {/* Bottom navigation bar */}
         <View style={styles.navigationBar}>
-          {/* Dosage Tab - Active */}
           <TouchableOpacity style={styles.navItem} onPress={onStartAssessment}>
             <Image
               source={require('../../assets/images/stethoscope-7-1.png')}
@@ -64,7 +59,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <Text style={[styles.navText, styles.navTextActive]}>Dosage</Text>
           </TouchableOpacity>
           
-          {/* History Tab */}
           <TouchableOpacity style={styles.navItem} onPress={onHistory}>
             <Image
               source={require('../../assets/images/history-3-1.png')}
@@ -73,7 +67,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <Text style={styles.navText}>History</Text>
           </TouchableOpacity>
           
-          {/* Connect Tab */}
           <TouchableOpacity style={styles.navItem} onPress={onConnect}>
             <Image
               source={require('../../assets/images/plug-zap-2-2.png')}
@@ -82,7 +75,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             <Text style={styles.navText}>Connect</Text>
           </TouchableOpacity>
           
-          {/* Profile Tab */}
           <TouchableOpacity style={styles.navItem}>
             <Image
               source={require('../../assets/images/user-round-pen-2-2.png')}
@@ -99,12 +91,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fafafa', // neutral-50
+    backgroundColor: '#fafafa',
+    overflow: 'hidden',
   },
   topSection: {
+    width: 350,
     height: 453,
     position: 'relative',
-    overflow: 'hidden',
   },
   logo: {
     position: 'absolute',
@@ -118,9 +111,9 @@ const styles = StyleSheet.create({
     width: 300,
     top: 331,
     left: 45,
-    fontSize: 33,
     fontWeight: 'bold',
-    color: theme.colors.black,
+    fontSize: 33,
+    color: '#000000',
     textAlign: 'center',
     lineHeight: 37.9,
   },
@@ -129,88 +122,89 @@ const styles = StyleSheet.create({
     width: 309,
     top: 387,
     left: 41,
-    fontSize: 20,
     fontWeight: '300',
-    color: theme.colors.black,
+    fontSize: 20,
+    color: '#000000',
     textAlign: 'center',
     lineHeight: 24,
   },
   bottomSection: {
-    flex: 1,
-    position: 'relative',
+    position: 'absolute',
+    width: 869,
+    height: 562,
+    top: 437,
+    left: -183,
   },
   decorativeShape: {
     position: 'absolute',
-    backgroundColor: theme.colors.primaryLight,
+    backgroundColor: '#e4f2f0',
+    borderRadius: 70,
   },
   shape1: {
     width: 290,
     height: 290,
-    borderRadius: 70,
     top: 215,
-    left: -129,
+    left: 56,
     transform: [{ rotate: '-34.13deg' }],
   },
   shape2: {
     width: 402,
     height: 430,
-    borderRadius: 70,
     top: 38,
-    left: 243,
+    left: 426,
     transform: [{ rotate: '-12.47deg' }],
   },
   beginButton: {
-    backgroundColor: theme.colors.primary,
+    position: 'absolute',
     width: 363,
     height: 54,
+    top: 242,
+    left: 196,
+    backgroundColor: '#3ba99c',
     borderRadius: 10,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center',
-    marginTop: 80,
-    zIndex: 1,
   },
   beginButtonText: {
-    color: theme.colors.white,
-    fontSize: 18,
     fontWeight: '600',
+    fontSize: 18,
+    color: '#ffffff',
     marginRight: 8,
   },
   chevronIcon: {
     width: 27,
     height: 27,
-    transform: [{ rotate: '180deg' }], // Point right
   },
   navigationBar: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    width: 390,
     height: 94,
-    backgroundColor: theme.colors.white,
+    top: 313,
+    left: 183,
+    backgroundColor: '#ffffff',
     borderTopWidth: 0.5,
-    borderTopColor: theme.colors.border,
+    borderTopColor: '#000000',
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-around',
-    paddingTop: 16,
+    alignItems: 'center',
+    paddingTop: 18,
   },
   navItem: {
     alignItems: 'center',
-    flex: 1,
+    paddingHorizontal: 12,
   },
   navIcon: {
     width: 26,
     height: 26,
-    marginBottom: 4,
+    marginBottom: 8,
   },
   navText: {
-    fontSize: 11,
     fontWeight: '800',
-    color: theme.colors.black,
+    fontSize: 11,
+    color: '#000000',
   },
   navTextActive: {
-    color: theme.colors.primary,
+    color: '#3ba99c',
   },
 });

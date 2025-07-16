@@ -6,6 +6,12 @@ import { SexScreen } from '../screens/SexScreen';
 import { AgeScreen } from '../screens/AgeScreen';
 import { WeightScreen } from '../screens/WeightScreen';
 import { HeightScreen } from '../screens/HeightScreen';
+import { MedicalConditionsScreen } from '../screens/MedicalConditionsScreen';
+import { MedicationsScreen } from '../screens/MedicationsScreen';
+import { SymptomsScreen } from '../screens/SymptomsScreen';
+import { MoodScreen } from '../screens/MoodScreen';
+import { TermsScreen } from '../screens/TermsScreen';
+import { DailyAssessmentScreen } from '../screens/DailyAssessmentScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
@@ -19,13 +25,19 @@ import {
 
 export type Screen = 
   | 'splash'
+  | 'terms'
   | 'intro'
   | 'name'
   | 'sex'
   | 'age'
   | 'weight'
   | 'height'
+  | 'medical_conditions'
+  | 'medications'
+  | 'symptoms'
+  | 'mood'
   | 'dashboard'
+  | 'daily_assessment'
   | 'history'
   | 'connect';
 
@@ -78,7 +90,15 @@ export const AppNavigator: React.FC = () => {
   const renderScreen = () => {
     switch (currentScreen) {
       case 'splash':
-        return <SplashScreen onComplete={() => navigateTo('intro')} />;
+        return <SplashScreen onComplete={() => navigateTo('terms')} />;
+      
+      case 'terms':
+        return (
+          <TermsScreen
+            onAccept={() => navigateTo('intro')}
+            onDecline={() => navigateTo('splash')}
+          />
+        );
       
       case 'intro':
         return (
@@ -146,9 +166,57 @@ export const AppNavigator: React.FC = () => {
             onNext={(height, unit) => {
               updateFormData('height', height);
               updateFormData('heightUnit', unit);
-              navigateTo('dashboard');
+              navigateTo('medical_conditions');
             }}
             onBack={() => navigateTo('weight')}
+          />
+        );
+
+      case 'medical_conditions':
+        return (
+          <MedicalConditionsScreen
+            value={formData.medicalConditions}
+            onNext={(conditions) => {
+              updateFormData('medicalConditions', conditions);
+              navigateTo('medications');
+            }}
+            onBack={() => navigateTo('height')}
+          />
+        );
+
+      case 'medications':
+        return (
+          <MedicationsScreen
+            value={formData.medication}
+            onNext={(medication) => {
+              updateFormData('medication', medication);
+              navigateTo('symptoms');
+            }}
+            onBack={() => navigateTo('medical_conditions')}
+          />
+        );
+
+      case 'symptoms':
+        return (
+          <SymptomsScreen
+            value={formData.symptoms}
+            onNext={(symptoms) => {
+              updateFormData('symptoms', symptoms);
+              navigateTo('mood');
+            }}
+            onBack={() => navigateTo('medications')}
+          />
+        );
+
+      case 'mood':
+        return (
+          <MoodScreen
+            value={formData.mood}
+            onNext={(mood) => {
+              updateFormData('mood', mood);
+              navigateTo('dashboard');
+            }}
+            onBack={() => navigateTo('symptoms')}
           />
         );
       
@@ -156,9 +224,22 @@ export const AppNavigator: React.FC = () => {
         return (
           <DashboardScreen
             userName={formData.firstName}
-            onStartAssessment={() => navigateTo('name')}
+            onStartAssessment={() => navigateTo('daily_assessment')}
             onHistory={() => navigateTo('history')}
             onConnect={() => navigateTo('connect')}
+          />
+        );
+
+      case 'daily_assessment':
+        return (
+          <DailyAssessmentScreen
+            userName={formData.firstName}
+            onComplete={(assessment) => {
+              // Here you would typically save the assessment and calculate dosage
+              // For now, just go back to dashboard
+              navigateTo('dashboard');
+            }}
+            onBack={() => navigateTo('dashboard')}
           />
         );
       
@@ -177,7 +258,7 @@ export const AppNavigator: React.FC = () => {
         );
       
       default:
-        return <SplashScreen onComplete={() => navigateTo('intro')} />;
+        return <SplashScreen onComplete={() => navigateTo('terms')} />;
     }
   };
 
