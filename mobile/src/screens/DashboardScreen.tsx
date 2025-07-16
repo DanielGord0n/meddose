@@ -17,6 +17,7 @@ interface DashboardScreenProps {
   onStartAssessment: () => void;
   onHistory: () => void;
   onConnect: () => void;
+  onProfile: () => void;
 }
 
 const { width } = Dimensions.get('window');
@@ -26,6 +27,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onStartAssessment,
   onHistory,
   onConnect,
+  onProfile,
 }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -60,6 +62,15 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Image
+          source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
+          style={styles.headerLogo}
+          resizeMode="contain"
+        />
+      </View>
+
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <Animated.View
           style={[
@@ -73,28 +84,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             },
           ]}
         >
-          {/* Header Section */}
-          <View style={styles.headerSection}>
-            <View style={styles.logoContainer}>
-              <Image
-                source={require('../../assets/images/aptamer-logo-2-removebg-preview-1-2.png')}
-                style={styles.logo}
-                resizeMode="contain"
-              />
-            </View>
-
-            <View style={styles.greetingContainer}>
+          {/* Greeting Section */}
+          <View style={styles.greetingSection}>
               <Text style={styles.greetingText}>{formatGreeting()},</Text>
               <Text style={styles.nameText}>{userName || 'User'}</Text>
+              <Text style={styles.subtitleText}>
+                Ready for your daily health assessment? Answer a few quick questions to get your personalized dosage recommendation.
+              </Text>
             </View>
 
-            <Text style={styles.subtitleText}>
-              Ready for your daily health assessment? Answer a few quick questions to get your personalized dosage recommendation.
-            </Text>
-          </View>
-
-          {/* Quick Stats Card */}
-          <View style={styles.statsCard}>
+            {/* Quick Stats Card */}
+            <View style={styles.statsCard}>
             <View style={styles.statItem}>
               <Text style={styles.statNumber}>7</Text>
               <Text style={styles.statLabel}>Days tracked</Text>
@@ -129,28 +129,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               </View>
             </View>
           </TouchableOpacity>
-
-          {/* Quick Actions */}
-          <View style={styles.quickActionsContainer}>
-            <Text style={styles.quickActionsTitle}>Quick Actions</Text>
-            <View style={styles.quickActionsGrid}>
-              <TouchableOpacity style={styles.quickActionCard} onPress={onHistory}>
-                <Image
-                  source={require('../../assets/images/history-3-1.png')}
-                  style={styles.quickActionIcon}
-                />
-                <Text style={styles.quickActionText}>View History</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.quickActionCard} onPress={onConnect}>
-                <Image
-                  source={require('../../assets/images/plug-zap-2-2.png')}
-                  style={styles.quickActionIcon}
-                />
-                <Text style={styles.quickActionText}>Connect Device</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
 
           {/* Recent Activity */}
           <View style={styles.recentActivityContainer}>
@@ -199,7 +177,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           <Text style={styles.navText}>Connect</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.navItem}>
+        <TouchableOpacity style={styles.navItem} onPress={onProfile}>
           <Image
             source={require('../../assets/images/user-round-pen-2-2.png')}
             style={styles.navIcon}
@@ -216,28 +194,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
+  header: {
+    backgroundColor: theme.colors.primary,
+    paddingTop: theme.spacing[1],
+    paddingBottom: theme.spacing[1],
+    alignItems: 'center',
+  },
+  headerLogo: {
+    width: 320,
+    height: 80,
+  },
   scrollView: {
     flex: 1,
   },
   content: {
     paddingHorizontal: theme.spacing[6],
+    paddingTop: theme.spacing[6],
     paddingBottom: theme.spacing[20],
   },
-  headerSection: {
+  greetingSection: {
     alignItems: 'center',
-    paddingTop: theme.spacing[6],
     marginBottom: theme.spacing[8],
-  },
-  logoContainer: {
-    marginBottom: theme.spacing[6],
-  },
-  logo: {
-    width: 80,
-    height: 80,
-  },
-  greetingContainer: {
-    alignItems: 'center',
-    marginBottom: theme.spacing[4],
   },
   greetingText: {
     fontSize: theme.typography.fontSize.lg,
@@ -336,39 +313,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     color: theme.colors.text.inverse,
     fontWeight: '600',
-  },
-  quickActionsContainer: {
-    marginBottom: theme.spacing[8],
-  },
-  quickActionsTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: '700',
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[4],
-  },
-  quickActionsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  quickActionCard: {
-    backgroundColor: theme.colors.backgroundLight,
-    borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing[5],
-    alignItems: 'center',
-    width: (width - theme.spacing[6] * 2 - theme.spacing[4]) / 2,
-    ...theme.shadows.sm,
-  },
-  quickActionIcon: {
-    width: 32,
-    height: 32,
-    marginBottom: theme.spacing[3],
-    tintColor: theme.colors.primary,
-  },
-  quickActionText: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: '600',
-    color: theme.colors.text.primary,
-    textAlign: 'center',
   },
   recentActivityContainer: {
     marginBottom: theme.spacing[6],

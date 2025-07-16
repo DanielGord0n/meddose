@@ -20,6 +20,7 @@ import {
   getDefaultWeightUnit,
   validateWeight,
   convertWeight,
+  getWeightValidationMessage,
 } from '../../lib/smartDefaults';
 
 interface WeightScreenProps {
@@ -35,7 +36,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   onNext,
   onBack,
 }) => {
-  const [currentWeight, setCurrentWeight] = useState(weight || getDefaultWeight(unit));
+  const [currentWeight, setCurrentWeight] = useState(weight || '');
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultWeightUnit());
   const [showInfoModal, setShowInfoModal] = useState(false);
   
@@ -44,6 +45,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
 
   const isValid = validateWeight(currentWeight, currentUnit);
+  const validationMessage = getWeightValidationMessage(currentWeight, currentUnit);
 
   useEffect(() => {
     Animated.parallel([
@@ -93,10 +95,6 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
     }
   };
 
-  const getWeightRange = () => {
-    return currentUnit === 'kg' ? '30-300 kg' : '66-660 lbs';
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
@@ -144,9 +142,9 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
             {/* Question Section */}
             <View style={styles.questionSection}>
               <Text style={styles.questionTitle}>What is your weight?</Text>
-              <Text style={styles.questionSubtitle}>
-                Enter weight between {getWeightRange()}
-              </Text>
+              {validationMessage ? (
+                <Text style={styles.validationMessage}>{validationMessage}</Text>
+              ) : null}
             </View>
 
             {/* Weight Input Container */}
@@ -156,10 +154,10 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                   style={styles.weightInput}
                   value={currentWeight}
                   onChangeText={setCurrentWeight}
-                  placeholder="70"
+                  placeholder=""
                   placeholderTextColor={theme.colors.text.tertiary}
                   keyboardType="numeric"
-                  maxLength={3}
+                  maxLength={4}
                 />
                 
                 <View style={styles.underline} />
@@ -352,6 +350,13 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.secondary,
     textAlign: 'center',
+  },
+  validationMessage: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.status.warning,
+    textAlign: 'center',
+    fontStyle: 'italic',
+    marginTop: theme.spacing[2],
   },
   inputContainer: {
     alignItems: 'center',

@@ -20,6 +20,7 @@ import {
   getDefaultHeightUnit,
   validateHeight,
   convertHeight,
+  getHeightValidationMessage,
 } from '../../lib/smartDefaults';
 
 interface HeightScreenProps {
@@ -35,35 +36,80 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
   onNext,
   onBack,
 }) => {
-  const [currentHeight, setCurrentHeight] = useState(height || getDefaultHeight(unit));
+  const [currentHeight, setCurrentHeight] = useState(height || '');
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultHeightUnit());
   const [showInfoModal, setShowInfoModal] = useState(false);
-  const [feet, setFeet] = useState('6');
-  const [inches, setInches] = useState('0');
+  const [feetInput, setFeetInput] = useState(''); // Single input for feet format like "60" = "6'0"
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
   const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
 
-  // Initialize feet and inches from height prop
+  // Initialize feet input from height prop
   useEffect(() => {
     if (currentUnit === 'ft' && currentHeight) {
       const match = currentHeight.match(/(\d+)'(\d+)"/);
       if (match) {
-        setFeet(match[1] || '6');
-        setInches(match[2] || '0');
+        const feet = match[1] || '';
+        const inches = match[2] || '';
+        setFeetInput(`${feet}${inches.padStart(1, '0')}`);
       }
     }
   }, [currentHeight, currentUnit]);
 
-  // Update currentHeight when feet or inches change
+  // Update currentHeight when feet input changes
   useEffect(() => {
     if (currentUnit === 'ft') {
-      setCurrentHeight(`${feet}'${inches}"`);
+      if (feetInput) {
+        const parsedHeight = parseFeetInput(feetInput);
+        if (parsedHeight) {
+          setCurrentHeight(parsedHeight);
+        }
+      } else {
+        setCurrentHeight('');
+      }
     }
-  }, [feet, inches, currentUnit]);
+  }, [feetInput, currentUnit]);
 
   const isValid = validateHeight(currentHeight, currentUnit);
+  const validationMessage = getHeightValidationMessage(currentHeight, currentUnit);
+
+  // Parse feet input like "60" into "6'0""
+  const parseFeetInput = (input: string): string => {
+    if (!input) return '';
+    
+    const numericInput = input.replace(/[^0-9]/g, '');
+    if (numericInput.length === 0) return '';
+    
+    let feet: number;
+    let inches: number;
+    
+    if (numericInput.length === 1) {
+      // Single digit like "6" = "6'0""
+      feet = parseInt(numericInput);
+      inches = 0;
+    } else if (numericInput.length === 2) {
+      // Two digits like "60" = "6'0"" or "67" = "6'7""
+      feet = Math.floor(parseInt(numericInput) / 10);
+      inches = parseInt(numericInput) % 10;
+    } else if (numericInput.length === 3) {
+      // Three digits like "511" = "5'11""
+      feet = Math.floor(parseInt(numericInput) / 100);
+      inches = parseInt(numericInput.slice(1));
+    } else {
+      // More than 3 digits, take first 3
+      const truncated = numericInput.slice(0, 3);
+      feet = Math.floor(parseInt(truncated) / 100);
+      inches = parseInt(truncated.slice(1));
+    }
+    
+    // Validate bounds
+    if (feet < 1 || feet > 8 || inches > 11) {
+      return '';
+    }
+    
+    return `${feet}'${inches}"`;
+  };
 
   useEffect(() => {
     Animated.parallel([
@@ -93,30 +139,11 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
       if (numericText.length <= 6) {
         setCurrentHeight(numericText);
       }
-    }
-    // For ft, we handle feet and inches separately
-  };
-
-  const handleFeetChange = (text: string) => {
-    const numericText = text.replace(/[^0-9]/g, '');
-    if (numericText.length <= 1) {
-      const feetValue = parseInt(numericText) || 0;
-      if (feetValue >= 4 && feetValue <= 8) {
-        setFeet(numericText);
-      } else if (numericText === '') {
-        setFeet('');
-      }
-    }
-  };
-
-  const handleInchesChange = (text: string) => {
-    const numericText = text.replace(/[^0-9]/g, '');
-    if (numericText.length <= 2) {
-      const inchesValue = parseInt(numericText);
-      if (inchesValue >= 0 && inchesValue <= 11) {
-        setInches(numericText);
-      } else if (numericText === '') {
-        setInches('');
+    } else {
+      // For ft, handle as continuous input
+      const numericText = text.replace(/[^0-9]/g, '');
+      if (numericText.length <= 3) {
+        setFeetInput(numericText);
       }
     }
   };
@@ -127,28 +154,25 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
         const convertedHeight = convertHeight(currentHeight, currentUnit, newUnit);
         setCurrentHeight(convertedHeight);
         
-        // If switching to ft, parse the converted value
+        // If switching to ft, parse the converted value for feetInput
         if (newUnit === 'ft') {
           const match = convertedHeight.match(/(\d+)'(\d+)"/);
           if (match) {
-            setFeet(match[1] || '6');
-            setInches(match[2] || '0');
+            const feet = match[1] || '';
+            const inches = match[2] || '';
+            setFeetInput(`${feet}${inches.padStart(1, '0')}`);
           }
         }
       } catch (error) {
-        // If conversion fails, use default for the new unit
-        const defaultHeight = getDefaultHeight(newUnit);
-        setCurrentHeight(defaultHeight);
-        
+        // If conversion fails, reset to empty
+        setCurrentHeight('');
         if (newUnit === 'ft') {
-          setFeet('5');
-          setInches('7');
+          setFeetInput('');
         }
       }
     } else if (newUnit === 'ft' && !currentHeight) {
-      // Initialize with default values
-      setFeet('5');
-      setInches('7');
+      // Reset to empty for feet
+      setFeetInput('');
     }
     setCurrentUnit(newUnit);
   };
@@ -170,14 +194,6 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
         onNext(currentHeight, currentUnit);
       });
     }
-  };
-
-  const getPlaceholder = () => {
-    return currentUnit === 'cm' ? '170' : '5\'7"';
-  };
-
-  const getHeightRange = () => {
-    return currentUnit === 'cm' ? '120-250 cm' : '4\'0" - 8\'11"';
   };
 
   return (
@@ -227,14 +243,60 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
             {/* Question Section */}
             <View style={styles.questionSection}>
               <Text style={styles.questionTitle}>What is your height?</Text>
-              <Text style={styles.questionSubtitle}>
-                Enter height between {getHeightRange()}
-              </Text>
+              {validationMessage ? (
+                <Text style={styles.validationMessage}>{validationMessage}</Text>
+              ) : null}
             </View>
 
             {/* Height Input Container */}
             <View style={styles.inputContainer}>
               <View style={styles.heightInputCard}>
+                {currentUnit === 'cm' ? (
+                  <TextInput
+                    style={[
+                      styles.heightInput,
+                      !isValid && currentHeight.length > 0 && styles.heightInputError,
+                    ]}
+                    value={currentHeight}
+                    onChangeText={handleHeightChange}
+                    placeholder={currentUnit === 'cm' ? '' : ''}
+                    placeholderTextColor={theme.colors.text.tertiary}
+                    keyboardType="decimal-pad"
+                    maxLength={6}
+                    textAlign="center"
+                    selectTextOnFocus
+                    returnKeyType="done"
+                    onSubmitEditing={Keyboard.dismiss}
+                  />
+                ) : (
+                  <View style={styles.feetDisplayContainer}>
+                    <TextInput
+                      style={[
+                        styles.heightInput,
+                        feetInput ? { color: 'transparent' } : {},
+                        !isValid && currentHeight.length > 0 && styles.heightInputError,
+                      ]}
+                      value={feetInput}
+                      onChangeText={handleHeightChange}
+                      placeholder=""
+                      placeholderTextColor={theme.colors.text.tertiary}
+                      keyboardType="numeric"
+                      maxLength={3}
+                      textAlign="center"
+                      selectTextOnFocus
+                      returnKeyType="done"
+                      onSubmitEditing={Keyboard.dismiss}
+                    />
+                    {feetInput && (
+                      <Text style={styles.feetDisplayText}>
+                        {parseFeetInput(feetInput)}
+                      </Text>
+                    )}
+                  </View>
+                )}
+                
+                <View style={styles.underline} />
+                
                 {/* Unit Toggle */}
                 <View style={styles.unitToggle}>
                   <TouchableOpacity
@@ -271,68 +333,6 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                     </Text>
                   </TouchableOpacity>
                 </View>
-
-                {currentUnit === 'cm' ? (
-                  <TextInput
-                    style={[
-                      styles.heightInput,
-                      !isValid && currentHeight.length > 0 && styles.heightInputError,
-                    ]}
-                    value={currentHeight}
-                    onChangeText={handleHeightChange}
-                    placeholder={getPlaceholder()}
-                    placeholderTextColor={theme.colors.text.tertiary}
-                    keyboardType="decimal-pad"
-                    maxLength={6}
-                    textAlign="center"
-                    selectTextOnFocus
-                    returnKeyType="done"
-                    onSubmitEditing={Keyboard.dismiss}
-                  />
-                ) : (
-                  <View style={styles.feetInchesContainer}>
-                    <View style={styles.feetInputContainer}>
-                      <TextInput
-                        style={[
-                          styles.feetInput,
-                          !isValid && styles.heightInputError,
-                        ]}
-                        value={feet}
-                        onChangeText={handleFeetChange}
-                        placeholder="5"
-                        placeholderTextColor={theme.colors.text.tertiary}
-                        keyboardType="numeric"
-                        maxLength={1}
-                        textAlign="center"
-                        selectTextOnFocus
-                        returnKeyType="next"
-                      />
-                      <Text style={styles.unitSymbol}>'</Text>
-                    </View>
-                    
-                    <View style={styles.inchesInputContainer}>
-                      <TextInput
-                        style={[
-                          styles.inchesInput,
-                          !isValid && styles.heightInputError,
-                        ]}
-                        value={inches}
-                        onChangeText={handleInchesChange}
-                        placeholder="7"
-                        placeholderTextColor={theme.colors.text.tertiary}
-                        keyboardType="numeric"
-                        maxLength={2}
-                        textAlign="center"
-                        selectTextOnFocus
-                        returnKeyType="done"
-                        onSubmitEditing={Keyboard.dismiss}
-                      />
-                      <Text style={styles.unitSymbol}>"</Text>
-                    </View>
-                  </View>
-                )}
-                
-                <View style={styles.underline} />
               </View>
             </View>
 
@@ -486,6 +486,13 @@ const styles = StyleSheet.create({
     color: theme.colors.text.secondary,
     textAlign: 'center',
   },
+  validationMessage: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.status.warning,
+    textAlign: 'center',
+    fontStyle: 'italic',
+    marginTop: theme.spacing[2],
+  },
   inputContainer: {
     alignItems: 'center',
     marginBottom: theme.spacing[8],
@@ -543,40 +550,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: theme.spacing[2],
   },
-  feetInputContainer: {
-    flexDirection: 'row',
+  feetDisplayContainer: {
     alignItems: 'center',
-    marginRight: theme.spacing[3],
+    position: 'relative',
   },
-  inchesInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  feetInput: {
+  feetDisplayText: {
+    position: 'absolute',
+    top: 0,
     fontSize: theme.typography.fontSize['4xl'],
     fontWeight: '700',
     color: theme.colors.text.primary,
-    textAlign: 'center',
-    minWidth: 50,
-    marginRight: theme.spacing[1],
-  },
-  inchesInput: {
-    fontSize: theme.typography.fontSize['4xl'],
-    fontWeight: '700',
-    color: theme.colors.text.primary,
-    textAlign: 'center',
-    minWidth: 60,
-    marginRight: theme.spacing[1],
-  },
-  unitSymbol: {
-    fontSize: theme.typography.fontSize['4xl'],
-    fontWeight: '700',
-    color: theme.colors.text.primary,
+    pointerEvents: 'none',
   },
   underline: {
     width: 120,
     height: 3,
     backgroundColor: theme.colors.primary,
+    marginBottom: theme.spacing[6],
     borderRadius: theme.borderRadius.full,
   },
   spacer: {

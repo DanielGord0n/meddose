@@ -15,6 +15,7 @@ import { DailyAssessmentScreen } from '../screens/DailyAssessmentScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
+import { ProfileScreen } from '../screens/ProfileScreen';
 import { 
   getDefaultBirthYear, 
   getDefaultWeight, 
@@ -39,7 +40,8 @@ export type Screen =
   | 'dashboard'
   | 'daily_assessment'
   | 'history'
-  | 'connect';
+  | 'connect'
+  | 'profile';
 
 export interface FormData {
   firstName: string;
@@ -67,9 +69,9 @@ export const AppNavigator: React.FC = () => {
     lastName: '',
     biologicalSex: '',
     birthYear: getDefaultBirthYear(), // Default to 25 years old
-    weight: getDefaultWeight(getDefaultWeightUnit()), // Default to average weight
+    weight: '', // Start with empty weight
     weightUnit: getDefaultWeightUnit(), // Default to kg
-    height: getDefaultHeight(getDefaultHeightUnit()), // Default to average height  
+    height: '', // Start with empty height  
     heightUnit: getDefaultHeightUnit(), // Default to cm
     medicalConditions: [],
     medication: '',
@@ -227,6 +229,7 @@ export const AppNavigator: React.FC = () => {
             onStartAssessment={() => navigateTo('daily_assessment')}
             onHistory={() => navigateTo('history')}
             onConnect={() => navigateTo('connect')}
+            onProfile={() => navigateTo('profile')}
           />
         );
 
@@ -246,14 +249,35 @@ export const AppNavigator: React.FC = () => {
       case 'history':
         return (
           <HistoryScreen
-            onBack={() => navigateTo('dashboard')}
+            onDosage={() => navigateTo('dashboard')}
+            onConnect={() => navigateTo('connect')}
+            onProfile={() => navigateTo('profile')}
           />
         );
       
       case 'connect':
         return (
           <ConnectScreen
-            onBack={() => navigateTo('dashboard')}
+            onDosage={() => navigateTo('dashboard')}
+            onHistory={() => navigateTo('history')}
+            onProfile={() => navigateTo('profile')}
+          />
+        );
+      
+      case 'profile':
+        return (
+          <ProfileScreen
+            userName={formData.firstName}
+            userEmail={`${formData.firstName.toLowerCase()}@gmail.com`} // Mock email for now
+            userSex={formData.biologicalSex}
+            userAge={formData.birthYear}
+            userWeight={`${formData.weight} ${formData.weightUnit}`}
+            userHeight={`${formData.height} ${formData.heightUnit}`}
+            onDosage={() => navigateTo('dashboard')}
+            onHistory={() => navigateTo('history')}
+            onConnect={() => navigateTo('connect')}
+            onEditProfile={() => navigateTo('name')} // Go back to start of profile setup
+            onLogout={() => navigateTo('intro')} // Go back to intro
           />
         );
       
