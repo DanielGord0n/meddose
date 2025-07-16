@@ -83,13 +83,16 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: theme.colors.primary,
-    paddingTop: theme.spacing[1],
-    paddingBottom: theme.spacing[1],
+    paddingTop: 0,
+    paddingBottom: 0,
     alignItems: 'center',
+    overflow: 'visible',
   },
   headerLogo: {
-    width: 320,
-    height: 80,
+    width: 500,
+    height: 190,
+    marginTop: -45,
+    marginBottom: -45,
   },
   content: {
     flex: 1,
