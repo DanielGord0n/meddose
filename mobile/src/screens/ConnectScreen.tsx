@@ -34,7 +34,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onBack }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.backgroundLight,
   },
   content: {
     flex: 1,
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 14,
-    color: theme.colors.black,
+    color: theme.colors.text.primary,
     textAlign: 'center',
     lineHeight: 28,
     marginBottom: 60,
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   notifyButtonText: {
-    color: theme.colors.white,
+    color: theme.colors.text.inverse,
     fontSize: 18,
     fontWeight: '600',
   },

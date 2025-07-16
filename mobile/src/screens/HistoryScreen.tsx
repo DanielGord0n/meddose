@@ -46,12 +46,12 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 24,
-    color: theme.colors.white,
+    color: theme.colors.text.inverse,
   },
   headerTitle: {
     fontSize: 32,
     fontWeight: '600',
-    color: theme.colors.white,
+    color: theme.colors.text.inverse,
   },
   content: {
     flex: 1,
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   historyCard: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.backgroundLight,
     borderRadius: 15,
     padding: 24,
     marginTop: 20,
@@ -71,11 +71,11 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: theme.colors.black,
+    color: theme.colors.text.primary,
     marginBottom: 8,
   },
   cardSubtitle: {
     fontSize: 14,
-    color: theme.colors.gray,
+    color: theme.colors.text.secondary,
   },
 });

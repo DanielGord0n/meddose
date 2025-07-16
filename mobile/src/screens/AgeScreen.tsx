@@ -20,6 +20,9 @@ interface AgeScreenProps {
 }
 
 const { width } = Dimensions.get('window');
+const ITEM_HEIGHT = 60;
+const PICKER_HEIGHT = 240;
+const CENTER_OFFSET = PICKER_HEIGHT / 2; // True center of the picker (120px)
 
 export const AgeScreen: React.FC<AgeScreenProps> = ({
   value,
@@ -29,6 +32,9 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   const years = generateBirthYears();
   const [selectedYear, setSelectedYear] = useState(value || getDefaultBirthYear());
   const scrollViewRef = useRef<ScrollView>(null);
+  const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
+  const isAutoScrolling = useRef(false);
+  const userInteracted = useRef(false);
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -58,22 +64,89 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   }, []);
 
   useEffect(() => {
-    if (selectedYear && scrollViewRef.current) {
+    if (selectedYear && scrollViewRef.current && !userInteracted.current) {
       const selectedIndex = years.indexOf(selectedYear);
       if (selectedIndex >= 0) {
-        const itemHeight = 60;
-        const visibleHeight = 240;
-        const scrollPosition = selectedIndex * itemHeight - (visibleHeight / 2) + (itemHeight / 2);
+        // Position the selected item so its center aligns with the picker center
+        // Account for the paddingVertical in pickerContent
+        const scrollPosition = selectedIndex * ITEM_HEIGHT;
         
+        isAutoScrolling.current = true;
         setTimeout(() => {
           scrollViewRef.current?.scrollTo({
             y: Math.max(0, scrollPosition),
             animated: true,
           });
+          
+          // Reset auto-scrolling flag after animation completes
+          setTimeout(() => {
+            isAutoScrolling.current = false;
+          }, 500);
         }, 150);
       }
     }
   }, [selectedYear, years]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (scrollTimeout.current) {
+        clearTimeout(scrollTimeout.current);
+      }
+    };
+  }, []);
+
+  const handleScroll = (event: any) => {
+    // Only respond to user-initiated scrolls, not programmatic ones
+    if (isAutoScrolling.current) {
+      return;
+    }
+
+    userInteracted.current = true;
+    const { contentOffset } = event.nativeEvent;
+    // Calculate which item's center is closest to the picker center
+    // Account for the paddingVertical in pickerContent
+    const centerIndex = Math.round(contentOffset.y / ITEM_HEIGHT);
+    const clampedIndex = Math.max(0, Math.min(years.length - 1, centerIndex));
+    
+    // Clear existing timeout
+    if (scrollTimeout.current) {
+      clearTimeout(scrollTimeout.current);
+    }
+    
+    // Set a small delay to avoid rapid updates during scrolling
+    scrollTimeout.current = setTimeout(() => {
+      const newYear = years[clampedIndex];
+      if (newYear && newYear !== selectedYear) {
+        setSelectedYear(newYear);
+      }
+    }, 150); // Increased timeout for smoother experience
+  };
+
+  const handleScrollBeginDrag = () => {
+    userInteracted.current = true;
+  };
+
+  const handleYearTap = (year: string) => {
+    userInteracted.current = true;
+    setSelectedYear(year);
+  };
+
+  const handleMomentumScrollEnd = (event: any) => {
+    // Ensure final selection is accurate when scrolling stops
+    if (!isAutoScrolling.current) {
+      const { contentOffset } = event.nativeEvent;
+      // Calculate which item's center is closest to the picker center
+      // Account for the paddingVertical in pickerContent
+      const centerIndex = Math.round(contentOffset.y / ITEM_HEIGHT);
+      const clampedIndex = Math.max(0, Math.min(years.length - 1, centerIndex));
+      const finalYear = years[clampedIndex];
+      
+      if (finalYear && finalYear !== selectedYear) {
+        setSelectedYear(finalYear);
+      }
+    }
+  };
 
   const handleNext = () => {
     if (isValid) {
@@ -157,9 +230,13 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
             ref={scrollViewRef}
             style={styles.yearPicker}
             showsVerticalScrollIndicator={false}
-            snapToInterval={60}
+            snapToInterval={ITEM_HEIGHT}
             decelerationRate="fast"
             contentContainerStyle={styles.pickerContent}
+            onScroll={handleScroll}
+            onScrollBeginDrag={handleScrollBeginDrag}
+            onMomentumScrollEnd={handleMomentumScrollEnd}
+            scrollEventThrottle={16}
           >
             {years.map((year, index) => {
               const isSelected = year === selectedYear;
@@ -174,7 +251,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
                     styles.yearItem,
                     isSelected && styles.yearItemSelected,
                   ]}
-                  onPress={() => setSelectedYear(year)}
+                  onPress={() => handleYearTap(year)}
                   activeOpacity={0.7}
                 >
                   <Animated.Text
@@ -343,26 +420,30 @@ const styles = StyleSheet.create({
   },
   pickerOverlay: {
     position: 'absolute',
-    top: '40%',
-    left: 0,
-    right: 0,
-    height: 60,
+    top: CENTER_OFFSET - (ITEM_HEIGHT / 2) + 30, // Move overlay down to align with the actual selected year position
+    left: theme.spacing[6],
+    right: theme.spacing[6],
+    height: ITEM_HEIGHT,
     backgroundColor: theme.colors.primaryLight,
-    borderRadius: theme.borderRadius.base,
-    opacity: 0.3,
+    borderRadius: theme.borderRadius.xl,
+    opacity: 0.5,
     zIndex: 1,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    ...theme.shadows.sm,
   },
   yearPicker: {
-    height: 240,
+    height: PICKER_HEIGHT,
   },
   pickerContent: {
-    paddingVertical: 90,
+    paddingVertical: CENTER_OFFSET, // Ensure first/last items can be centered
   },
   yearItem: {
-    height: 60,
+    height: ITEM_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: theme.spacing[4],
+    position: 'relative',
   },
   yearItemSelected: {
     zIndex: 2,
@@ -371,15 +452,20 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize['2xl'],
     fontWeight: '600',
     color: theme.colors.text.tertiary,
+    textAlign: 'center',
   },
   yearTextSelected: {
     color: theme.colors.text.primary,
     fontWeight: '700',
+    fontSize: theme.typography.fontSize['3xl'],
   },
   ageHint: {
+    position: 'absolute',
+    bottom: 4,
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text.secondary,
-    marginTop: theme.spacing[1],
+    textAlign: 'center',
+    width: '100%',
   },
   buttonContainer: {
     paddingBottom: theme.spacing[8],

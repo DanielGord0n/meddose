@@ -1,24 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  Image, 
-  Alert,
-  Keyboard,
-  TouchableWithoutFeedback,
+import React, { useRef, useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  SafeAreaView,
+  Animated,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  TouchableWithoutFeedback,
+  Keyboard,
 } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { theme, globalStyles } from '../styles/theme';
-import { 
-  getDefaultWeight, 
-  getDefaultWeightUnit, 
-  validateWeight, 
-  convertWeight 
+import { theme } from '../styles/theme';
+import {
+  getDefaultWeight,
+  getDefaultWeightUnit,
+  validateWeight,
+  convertWeight,
 } from '../../lib/smartDefaults';
 
 interface WeightScreenProps {
@@ -28,20 +28,42 @@ interface WeightScreenProps {
   onBack: () => void;
 }
 
-export const WeightScreen: React.FC<WeightScreenProps> = ({ 
+export const WeightScreen: React.FC<WeightScreenProps> = ({
   weight,
   unit,
-  onNext, 
-  onBack 
+  onNext,
+  onBack,
 }) => {
   const [currentWeight, setCurrentWeight] = useState(weight || getDefaultWeight(unit));
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultWeightUnit());
   
-  // Validate weight input
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+  const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
+
   const isValid = validateWeight(currentWeight, currentUnit);
-  const weightValue = parseFloat(currentWeight);
-  
-  // Handle unit conversion
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.timing(buttonScaleAnim, {
+        toValue: 1,
+        duration: 400,
+        delay: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
   const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
     if (newUnit !== currentUnit && currentWeight) {
       const convertedWeight = convertWeight(currentWeight, currentUnit, newUnit);
@@ -50,144 +72,169 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
     setCurrentUnit(newUnit);
   };
 
-  const handleWeightChange = (text: string) => {
-    // Allow only numbers and decimal point
-    const numericText = text.replace(/[^0-9.]/g, '');
-    
-    // Prevent multiple decimal points
-    const parts = numericText.split('.');
-    if (parts.length > 2) {
-      return;
-    }
-    
-    // Limit to reasonable length
-    if (numericText.length <= 6) {
-      setCurrentWeight(numericText);
-    }
-  };
-
   const handleNext = () => {
-    if (!isValid) {
-      const minWeight = currentUnit === 'kg' ? '30' : '66';
-      const maxWeight = currentUnit === 'kg' ? '300' : '660';
-      
-      Alert.alert(
-        'Invalid Weight',
-        `Please enter a weight between ${minWeight} and ${maxWeight} ${currentUnit}.`,
-        [{ text: 'OK' }]
-      );
-      return;
+    if (isValid) {
+      Animated.sequence([
+        Animated.timing(buttonScaleAnim, {
+          toValue: 0.95,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(buttonScaleAnim, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        onNext(currentWeight, currentUnit);
+      });
     }
-    
-    onNext(currentWeight, currentUnit);
   };
 
-  const getWeightRangeText = () => {
-    if (currentUnit === 'kg') {
-      return '30-300 kg';
-    } else {
-      return '66-660 lbs';
-    }
+  const getWeightRange = () => {
+    return currentUnit === 'kg' ? '30-300 kg' : '66-660 lbs';
   };
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View style={styles.innerContainer}>
-          <StatusBar style="dark" />
-          
-          {/* Top section with question */}
-          <View style={styles.topSection}>
-        {/* Back button */}
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Image
-            source={require('../../assets/images/chevron-left-5-1-4.png')}
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        
-        {/* Question counter */}
-        <Text style={styles.questionCounter}>Question 4 of 6</Text>
-        
-        {/* Question title */}
-        <Text style={styles.title}>What is your weight?</Text>
-        
-        {/* Weight range helper text */}
-        <Text style={styles.helperText}>Enter weight between {getWeightRangeText()}</Text>
-        
-        {/* Weight input container */}
-        <View style={[styles.inputContainer, !isValid && currentWeight.length > 0 && styles.inputContainerError]}>
-          <TextInput
-            style={[styles.weightInput, !isValid && currentWeight.length > 0 && styles.weightInputError]}
-            placeholder={getDefaultWeight(currentUnit)}
-            placeholderTextColor={theme.colors.gray}
-            value={currentWeight}
-            onChangeText={handleWeightChange}
-            keyboardType="decimal-pad"
-            maxLength={6}
-            selectTextOnFocus
-            returnKeyType="done"
-            onSubmitEditing={Keyboard.dismiss}
-            blurOnSubmit={true}
-          />
-          
-          {/* Unit selector */}
-          <View style={styles.unitSelector}>
-            <TouchableOpacity
-              style={[
-                styles.unitButton,
-                currentUnit === 'kg' && styles.unitButtonActive
-              ]}
-              onPress={() => handleUnitChange('kg')}
-            >
-              <Text style={[
-                styles.unitText,
-                currentUnit === 'kg' && styles.unitTextActive
-              ]}>
-                kg
-              </Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity
-              style={[
-                styles.unitButton,
-                currentUnit === 'lbs' && styles.unitButtonActive
-              ]}
-              onPress={() => handleUnitChange('lbs')}
-            >
-              <Text style={[
-                styles.unitText,
-                currentUnit === 'lbs' && styles.unitTextActive
-              ]}>
-                lbs
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <Animated.View
+            style={[
+              styles.content,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              },
+            ]}
+          >
+            {/* Header */}
+            <View style={styles.header}>
+              <TouchableOpacity style={styles.backButton} onPress={onBack}>
+                <Image
+                  source={require('../../assets/images/chevron-left-5-1-4.png')}
+                  style={styles.backIcon}
+                />
+              </TouchableOpacity>
 
-      {/* Bottom section with decorative elements and next button */}
-      <View style={styles.bottomSection}>
-        {/* Decorative background shapes */}
-        <View style={[styles.decorativeShape, styles.shape1]} />
-        <View style={[styles.decorativeShape, styles.shape2]} />
-        
-        <TouchableOpacity 
-          style={[styles.nextButton, !isValid && styles.nextButtonDisabled]} 
-          onPress={handleNext}
-          disabled={!isValid}
-        >
-          <Text style={[styles.nextButtonText, !isValid && styles.nextButtonTextDisabled]}>
-            Next
-          </Text>
-        </TouchableOpacity>
-      </View>
-        </View>
-      </TouchableWithoutFeedback>
-    </KeyboardAvoidingView>
+              <View style={styles.progressContainer}>
+                <Text style={styles.questionCounter}>Question 4 of 6</Text>
+                <View style={styles.progressBar}>
+                  <View style={[styles.progressFill, { width: '67%' }]} />
+                </View>
+              </View>
+
+              <TouchableOpacity style={styles.infoButton}>
+                <Image
+                  source={require('../../assets/images/info-1-2.png')}
+                  style={styles.infoIcon}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {/* Question Section */}
+            <View style={styles.questionSection}>
+              <Text style={styles.questionTitle}>What is your weight?</Text>
+              <Text style={styles.questionSubtitle}>
+                Enter weight between {getWeightRange()}
+              </Text>
+            </View>
+
+            {/* Weight Input Container */}
+            <View style={styles.inputContainer}>
+              <View style={styles.weightInputCard}>
+                <TextInput
+                  style={styles.weightInput}
+                  value={currentWeight}
+                  onChangeText={setCurrentWeight}
+                  placeholder="70"
+                  placeholderTextColor={theme.colors.text.tertiary}
+                  keyboardType="numeric"
+                  maxLength={3}
+                />
+                
+                <View style={styles.underline} />
+                
+                {/* Unit Toggle */}
+                <View style={styles.unitToggle}>
+                  <TouchableOpacity
+                    style={[
+                      styles.unitButton,
+                      currentUnit === 'kg' && styles.unitButtonActive,
+                    ]}
+                    onPress={() => handleUnitChange('kg')}
+                  >
+                    <Text
+                      style={[
+                        styles.unitText,
+                        currentUnit === 'kg' && styles.unitTextActive,
+                      ]}
+                    >
+                      kg
+                    </Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={[
+                      styles.unitButton,
+                      currentUnit === 'lbs' && styles.unitButtonActive,
+                    ]}
+                    onPress={() => handleUnitChange('lbs')}
+                  >
+                    <Text
+                      style={[
+                        styles.unitText,
+                        currentUnit === 'lbs' && styles.unitTextActive,
+                      ]}
+                    >
+                      lbs
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            {/* Spacer */}
+            <View style={styles.spacer} />
+
+            {/* Continue Button */}
+            <Animated.View
+              style={[
+                styles.buttonContainer,
+                {
+                  transform: [{ scale: buttonScaleAnim }],
+                },
+              ]}
+            >
+              <TouchableOpacity
+                style={[
+                  styles.continueButton,
+                  !isValid && styles.continueButtonDisabled,
+                ]}
+                onPress={handleNext}
+                disabled={!isValid}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.continueButtonText,
+                    !isValid && styles.continueButtonTextDisabled,
+                  ]}
+                >
+                  Continue
+                </Text>
+                <View style={styles.buttonArrow}>
+                  <Text style={styles.buttonArrowText}>→</Text>
+                </View>
+              </TouchableOpacity>
+            </Animated.View>
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
@@ -196,159 +243,180 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  innerContainer: {
+  keyboardView: {
     flex: 1,
   },
-  topSection: {
-    height: 426,
-    position: 'relative',
+  content: {
+    flex: 1,
+    paddingHorizontal: theme.spacing[6],
   },
-  backgroundEllipse: {
-    position: 'absolute',
-    width: 344,
-    height: 426,
-    top: 0,
-    left: 0,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: theme.spacing[4],
+    marginBottom: theme.spacing[8],
   },
   backButton: {
-    position: 'absolute',
-    top: 43,
-    left: 12,
-    padding: 8,
-    zIndex: 2,
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.base,
+    backgroundColor: theme.colors.backgroundLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...theme.shadows.sm,
   },
   backIcon: {
-    width: 31,
-    height: 31,
+    width: 20,
+    height: 20,
+    tintColor: theme.colors.text.primary,
+  },
+  progressContainer: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[4],
   },
   questionCounter: {
-    position: 'absolute',
-    top: 49,
-    left: 144,
-    width: 103,
-    ...globalStyles.questionCounter,
-    zIndex: 2,
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: '600',
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[2],
   },
-  title: {
-    position: 'absolute',
-    top: 190,
-    left: 29,
-    width: 335,
-    ...globalStyles.title,
-    textAlign: 'center',
-    zIndex: 2,
+  progressBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: theme.colors.gray[200],
+    borderRadius: theme.borderRadius.full,
+    overflow: 'hidden',
   },
-  helperText: {
-    position: 'absolute',
-    top: 225,
-    left: 29,
-    width: 335,
-    fontSize: 14,
-    color: theme.colors.gray,
+  progressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.full,
+  },
+  infoButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.base,
+    backgroundColor: theme.colors.backgroundLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...theme.shadows.sm,
+  },
+  infoIcon: {
+    width: 20,
+    height: 20,
+    tintColor: theme.colors.text.secondary,
+  },
+  questionSection: {
+    alignItems: 'center',
+    marginBottom: theme.spacing[10],
+  },
+  questionTitle: {
+    fontSize: theme.typography.fontSize['3xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
     textAlign: 'center',
-    zIndex: 2,
+    marginBottom: theme.spacing[3],
+  },
+  questionSubtitle: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
   },
   inputContainer: {
-    position: 'absolute',
-    top: 260,
-    left: 25,
-    width: 341,
-    height: 260,
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 15,
-    justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: theme.spacing[8],
   },
-  inputContainerError: {
-    borderColor: theme.colors.error,
-    borderWidth: 2,
+  weightInputCard: {
+    backgroundColor: theme.colors.backgroundLight,
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.spacing[8],
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 320,
+    ...theme.shadows.lg,
   },
   weightInput: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: theme.colors.black,
+    fontSize: theme.typography.fontSize['4xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
     textAlign: 'center',
-    marginBottom: 30,
-    minWidth: 100,
-    borderBottomWidth: 2,
-    borderBottomColor: theme.colors.primary,
-    paddingBottom: 8,
+    minWidth: 150,
+    marginBottom: theme.spacing[2],
   },
-  weightInputError: {
-    borderBottomColor: theme.colors.error,
-    color: theme.colors.error,
-  },
-  unitSelector: {
+  underline: {
+    width: 120,
+    height: 3,
     backgroundColor: theme.colors.primary,
-    borderRadius: 25,
+    marginBottom: theme.spacing[6],
+    borderRadius: theme.borderRadius.full,
+  },
+  unitToggle: {
     flexDirection: 'row',
-    padding: 4,
+    backgroundColor: theme.colors.gray[100],
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.spacing[1],
+    gap: theme.spacing[1],
   },
   unitButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 20,
-    minWidth: 50,
-    alignItems: 'center',
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[6],
+    borderRadius: theme.borderRadius.base,
+    minWidth: 80,
   },
   unitButtonActive: {
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.primary,
+    ...theme.shadows.sm,
   },
   unitText: {
-    fontSize: 16,
+    fontSize: theme.typography.fontSize.base,
     fontWeight: '600',
-    color: theme.colors.white,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
   },
   unitTextActive: {
-    color: theme.colors.primary,
+    color: theme.colors.text.inverse,
   },
-  bottomSection: {
+  spacer: {
     flex: 1,
-    position: 'relative',
-    justifyContent: 'flex-end',
-    paddingBottom: 60,
   },
-  decorativeShape: {
-    position: 'absolute',
-    backgroundColor: '#e9f6f2',
+  buttonContainer: {
+    paddingBottom: theme.spacing[8],
   },
-  shape1: {
-    width: 290,
-    height: 290,
-    borderRadius: 70,
-    top: 258,
-    left: -113,
-    transform: [{ rotate: '-65.32deg' }],
-  },
-  shape2: {
-    width: 402,
-    height: 430,
-    borderRadius: 70,
-    top: 38,
-    left: 242,
-    transform: [{ rotate: '-12.47deg' }],
-  },
-  nextButton: {
+  continueButton: {
     backgroundColor: theme.colors.primary,
-    width: 338,
-    height: 63,
-    borderRadius: 30,
+    borderRadius: theme.borderRadius.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing[5],
+    paddingHorizontal: theme.spacing[6],
+    ...theme.shadows.lg,
+  },
+  continueButtonDisabled: {
+    backgroundColor: theme.colors.gray[300],
+  },
+  continueButtonText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '700',
+    color: theme.colors.text.inverse,
+    marginRight: theme.spacing[2],
+  },
+  continueButtonTextDisabled: {
+    color: theme.colors.text.tertiary,
+  },
+  buttonArrow: {
+    width: 24,
+    height: 24,
+    borderRadius: theme.borderRadius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center',
-    zIndex: 1,
   },
-  nextButtonDisabled: {
-    backgroundColor: theme.colors.grayLight,
-  },
-  nextButtonText: {
-    color: theme.colors.white,
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  nextButtonTextDisabled: {
-    color: theme.colors.white,
+  buttonArrowText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.inverse,
+    fontWeight: '600',
   },
 });
