@@ -49,3 +49,8 @@ GEMINI_API_KEY=your_gemini_api_key
 - Both apps share the same API endpoints and data types
 
 Simple, clean, and functional.
+
+
+## Data Base Configuration
+
+whenever your IP changes just run ./update-ip.sh

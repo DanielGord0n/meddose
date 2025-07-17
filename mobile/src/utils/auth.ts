@@ -1,7 +1,7 @@
 // API utilities for authentication
 // Use your local IP address for mobile development
 // Replace with your actual IP address when testing on device
-const API_BASE_URL = 'http://192.168.1.130:3001/api';
+const API_BASE_URL = 'http://192.168.2.218:3001/api';
 
 export interface User {
   _id: string;
@@ -15,9 +15,7 @@ export interface User {
   height: string;
   heightUnit: 'cm' | 'ft';
   medicalConditions: string[];
-  medication: string;
-  symptoms: string[];
-  mood: string;
+  medications: string[];
   createdAt: string;
 }
 
@@ -45,9 +43,7 @@ export interface SignUpRequest {
   height: string;
   heightUnit: 'cm' | 'ft';
   medicalConditions: string[];
-  medication: string;
-  symptoms: string[];
-  mood: string;
+  medications: string[];
 }
 
 class AuthAPI {
@@ -117,6 +113,30 @@ class AuthAPI {
     } catch (error) {
       console.error('Token verification error:', error);
       return { valid: false };
+    }
+  }
+
+  async updateProfile(token: string, profileData: Partial<User>): Promise<{ user: User; message: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/user/profile`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(profileData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Profile update failed');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Profile update API error:', error);
+      throw error;
     }
   }
 }
