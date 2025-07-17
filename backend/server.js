@@ -66,17 +66,9 @@ const userSchema = new mongoose.Schema({
   medicalConditions: [{
     type: String,
   }],
-  medication: {
-    type: String,
-    default: '',
-  },
-  symptoms: [{
+  medications: [{
     type: String,
   }],
-  mood: {
-    type: String,
-    default: '',
-  },
 }, {
   timestamps: true,
 });
@@ -118,9 +110,7 @@ app.post('/api/auth/signup', async (req, res) => {
       height,
       heightUnit,
       medicalConditions,
-      medication,
-      symptoms,
-      mood,
+      medications,
     } = req.body;
 
     // Check if user already exists
@@ -146,9 +136,7 @@ app.post('/api/auth/signup', async (req, res) => {
       height,
       heightUnit,
       medicalConditions,
-      medication,
-      symptoms,
-      mood,
+      medications,
     });
 
     await user.save();

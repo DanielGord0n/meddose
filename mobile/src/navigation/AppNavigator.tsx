@@ -10,8 +10,7 @@ import { WeightScreen } from '../screens/WeightScreen';
 import { HeightScreen } from '../screens/HeightScreen';
 import { MedicalConditionsScreen } from '../screens/MedicalConditionsScreen';
 import { MedicationsScreen } from '../screens/MedicationsScreen';
-import { SymptomsScreen } from '../screens/SymptomsScreen';
-import { MoodScreen } from '../screens/MoodScreen';
+
 import { TermsScreen } from '../screens/TermsScreen';
 import { DailyAssessmentScreen } from '../screens/DailyAssessmentScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
@@ -42,8 +41,6 @@ export type Screen =
   | 'height'
   | 'medical_conditions'
   | 'medications'
-  | 'symptoms'
-  | 'mood'
   | 'dashboard'
   | 'daily_assessment'
   | 'history'
@@ -60,9 +57,7 @@ export interface FormData {
   height: string;
   heightUnit: 'cm' | 'ft';
   medicalConditions: string[];
-  medication: string;
-  symptoms: string[];
-  mood: string;
+  medications: string[];
   email: string;
   password: string;
 }
@@ -71,6 +66,7 @@ export const AppNavigator: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<Screen>('splash');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   
   // Initialize form data with smart defaults
   const [formData, setFormData] = useState<FormData>({
@@ -83,9 +79,7 @@ export const AppNavigator: React.FC = () => {
     height: '', // Start with empty height  
     heightUnit: getDefaultHeightUnit(), // Default to cm
     medicalConditions: [],
-    medication: '',
-    symptoms: [],
-    mood: '',
+    medications: [],
     email: '',
     password: '',
   });
@@ -154,9 +148,7 @@ export const AppNavigator: React.FC = () => {
         height: formData.height,
         heightUnit: formData.heightUnit,
         medicalConditions: formData.medicalConditions,
-        medication: formData.medication,
-        symptoms: formData.symptoms,
-        mood: formData.mood,
+        medications: formData.medications,
       };
 
       const authResponse = await authAPI.signUp(signUpData);
@@ -164,6 +156,42 @@ export const AppNavigator: React.FC = () => {
     } catch (error: any) {
       console.error('Sign up error:', error);
       Alert.alert('Sign Up Failed', error.message || 'Something went wrong. Please try again.');
+    }
+  };
+
+  const handleProfileUpdate = async () => {
+    try {
+      const token = await storage.getToken();
+      if (!token) {
+        Alert.alert('Error', 'Authentication token not found. Please log in again.');
+        return;
+      }
+
+      const updateData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        biologicalSex: formData.biologicalSex,
+        birthYear: formData.birthYear,
+        weight: formData.weight,
+        weightUnit: formData.weightUnit,
+        height: formData.height,
+        heightUnit: formData.heightUnit,
+        medicalConditions: formData.medicalConditions,
+        medications: formData.medications,
+      };
+
+      const response = await authAPI.updateProfile(token, updateData);
+      
+      // Update local storage and state
+      await storage.setUserData(response.user);
+      setCurrentUser(response.user);
+      setIsEditMode(false);
+      
+      Alert.alert('Success', 'Profile updated successfully!');
+      navigateTo('dashboard');
+    } catch (error: any) {
+      console.error('Profile update error:', error);
+      Alert.alert('Update Failed', error.message || 'Something went wrong. Please try again.');
     }
   };
 
@@ -226,7 +254,14 @@ export const AppNavigator: React.FC = () => {
               updateFormData('firstName', value);
               navigateTo('sex');
             }}
-            onBack={() => navigateTo('terms')}
+            onBack={() => {
+              if (isEditMode) {
+                setIsEditMode(false);
+                navigateTo('profile');
+              } else {
+                navigateTo('terms');
+              }
+            }}
           />
         );
       
@@ -297,36 +332,16 @@ export const AppNavigator: React.FC = () => {
       case 'medications':
         return (
           <MedicationsScreen
-            value={formData.medication}
-            onNext={(medication) => {
-              updateFormData('medication', medication);
-              navigateTo('symptoms');
+            value={formData.medications}
+            onNext={(medications) => {
+              updateFormData('medications', medications);
+              if (isEditMode) {
+                handleProfileUpdate();
+              } else {
+                handleSignUpComplete();
+              }
             }}
             onBack={() => navigateTo('medical_conditions')}
-          />
-        );
-
-      case 'symptoms':
-        return (
-          <SymptomsScreen
-            value={formData.symptoms}
-            onNext={(symptoms) => {
-              updateFormData('symptoms', symptoms);
-              navigateTo('mood');
-            }}
-            onBack={() => navigateTo('medications')}
-          />
-        );
-
-      case 'mood':
-        return (
-          <MoodScreen
-            value={formData.mood}
-            onNext={async (mood) => {
-              updateFormData('mood', mood);
-              await handleSignUpComplete();
-            }}
-            onBack={() => navigateTo('symptoms')}
           />
         );
       
@@ -381,10 +396,32 @@ export const AppNavigator: React.FC = () => {
             userAge={currentUser?.birthYear || formData.birthYear}
             userWeight={`${currentUser?.weight || formData.weight} ${currentUser?.weightUnit || formData.weightUnit}`}
             userHeight={`${currentUser?.height || formData.height} ${currentUser?.heightUnit || formData.heightUnit}`}
+            userMedicalConditions={currentUser?.medicalConditions || formData.medicalConditions}
+            userMedications={currentUser?.medications || formData.medications}
             onDosage={() => navigateTo('dashboard')}
             onHistory={() => navigateTo('history')}
             onConnect={() => navigateTo('connect')}
-            onEditProfile={() => navigateTo('name')} // Go back to start of profile setup
+            onEditProfile={() => {
+              // Set edit mode and populate form with current user data
+              setIsEditMode(true);
+              if (currentUser) {
+                setFormData({
+                  firstName: currentUser.firstName,
+                  lastName: currentUser.lastName || '',
+                  biologicalSex: currentUser.biologicalSex,
+                  birthYear: currentUser.birthYear,
+                  weight: currentUser.weight,
+                  weightUnit: currentUser.weightUnit,
+                  height: currentUser.height,
+                  heightUnit: currentUser.heightUnit,
+                  medicalConditions: currentUser.medicalConditions,
+                  medications: currentUser.medications,
+                  email: currentUser.email,
+                  password: '', // Don't pre-fill password
+                });
+              }
+              navigateTo('name');
+            }}
             onLogout={handleLogout}
           />
         );

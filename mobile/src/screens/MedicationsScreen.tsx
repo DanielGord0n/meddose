@@ -11,8 +11,8 @@ import {
 import { commonMedications, getMedicationsByCategory } from '../../lib/medications';
 
 interface MedicationsScreenProps {
-  value: string;
-  onNext: (medication: string) => void;
+  value: string[];
+  onNext: (medications: string[]) => void;
   onBack: () => void;
 }
 
@@ -21,27 +21,35 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
   onNext,
   onBack,
 }) => {
-  const [selectedMedication, setSelectedMedication] = useState<string>(value || '');
+  const [selectedMedications, setSelectedMedications] = useState<string[]>(value || []);
   const [customMedication, setCustomMedication] = useState<string>('');
   const [showCategories, setShowCategories] = useState(true);
   const medicationsByCategory = getMedicationsByCategory();
 
   const selectMedication = (medication: string) => {
     if (medication === 'Other') {
-      setSelectedMedication('');
-    } else {
-      setSelectedMedication(medication);
-      setCustomMedication('');
+      // Don't add "Other" to the list, just clear selection for custom input
+      return;
     }
+    
+    setSelectedMedications(prev => {
+      if (prev.includes(medication)) {
+        // Remove if already selected
+        return prev.filter(med => med !== medication);
+      } else {
+        // Add if not selected
+        return [...prev, medication];
+      }
+    });
+    setCustomMedication('');
   };
 
   const handleNext = () => {
-    const finalMedication = customMedication.trim() || selectedMedication;
-    onNext(finalMedication);
+    onNext(selectedMedications);
   };
 
   const isNextEnabled = () => {
-    return selectedMedication || customMedication.trim();
+    return selectedMedications.length > 0;
   };
 
   const renderMedicationsList = () => {
@@ -54,14 +62,14 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
               key={medication}
               style={[
                 styles.medicationButton,
-                selectedMedication === medication && styles.medicationButtonSelected,
+                selectedMedications.includes(medication) && styles.medicationButtonSelected,
               ]}
               onPress={() => selectMedication(medication)}
             >
               <Text
                 style={[
                   styles.medicationText,
-                  selectedMedication === medication && styles.medicationTextSelected,
+                  selectedMedications.includes(medication) && styles.medicationTextSelected,
                 ]}
               >
                 {medication}
@@ -76,14 +84,14 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
           key={medication}
           style={[
             styles.medicationButton,
-            selectedMedication === medication && styles.medicationButtonSelected,
+            selectedMedications.includes(medication) && styles.medicationButtonSelected,
           ]}
           onPress={() => selectMedication(medication)}
         >
           <Text
             style={[
               styles.medicationText,
-              selectedMedication === medication && styles.medicationTextSelected,
+              selectedMedications.includes(medication) && styles.medicationTextSelected,
             ]}
           >
             {medication}
@@ -105,23 +113,40 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
 
       <View style={styles.content}>
         <Text style={styles.subtitle}>
-          What is your primary medication? Select from the list or enter a custom medication name.
+          What medications are you currently taking? Select all that apply or add custom medications.
         </Text>
         
         <View style={styles.customInputContainer}>
           <Text style={styles.customInputLabel}>Custom Medication:</Text>
-          <TextInput
-            style={styles.customInput}
-            value={customMedication}
-            onChangeText={(text) => {
-              setCustomMedication(text);
-              if (text.trim()) {
-                setSelectedMedication('');
-              }
-            }}
-            placeholder="Enter medication name..."
-            placeholderTextColor="#a0aec0"
-          />
+          <View style={styles.inputRow}>
+            <TextInput
+              style={styles.customInput}
+              value={customMedication}
+              onChangeText={setCustomMedication}
+              placeholder="Enter medication name..."
+              placeholderTextColor="#a0aec0"
+            />
+            <TouchableOpacity
+              style={[
+                styles.addButton,
+                !customMedication.trim() && styles.addButtonDisabled,
+              ]}
+              onPress={() => {
+                if (customMedication.trim()) {
+                  setSelectedMedications(prev => [...prev, customMedication.trim()]);
+                  setCustomMedication('');
+                }
+              }}
+              disabled={!customMedication.trim()}
+            >
+              <Text style={[
+                styles.addButtonText,
+                !customMedication.trim() && styles.addButtonTextDisabled,
+              ]}>
+                Add
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <TouchableOpacity
@@ -139,7 +164,7 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
           <TouchableOpacity
             style={styles.noneButton}
             onPress={() => {
-              setSelectedMedication('No current medication');
+              setSelectedMedications(['No current medication']);
               setCustomMedication('');
             }}
           >
@@ -147,12 +172,22 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
           </TouchableOpacity>
         </ScrollView>
 
-        {(selectedMedication || customMedication) && (
+        {selectedMedications.length > 0 && (
           <View style={styles.selectedContainer}>
             <Text style={styles.selectedTitle}>Selected:</Text>
-            <Text style={styles.selectedText}>
-              {customMedication.trim() || selectedMedication}
-            </Text>
+            {selectedMedications.map((med, index) => (
+              <View key={index} style={styles.selectedItemContainer}>
+                <Text style={styles.selectedText}>{med}</Text>
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => {
+                    setSelectedMedications(prev => prev.filter((_, i) => i !== index));
+                  }}
+                >
+                  <Text style={styles.removeButtonText}>×</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
           </View>
         )}
 
@@ -231,6 +266,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     fontSize: 16,
     color: '#2d3748',
+    flex: 1,
+    marginRight: 10,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addButton: {
+    backgroundColor: '#3ba99c',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+  },
+  addButtonDisabled: {
+    backgroundColor: '#a0aec0',
+  },
+  addButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  addButtonTextDisabled: {
+    color: '#ffffff',
   },
   toggleButton: {
     backgroundColor: '#e2e8f0',
@@ -313,6 +371,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#4a5568',
     lineHeight: 20,
+    flex: 1,
+  },
+  selectedItemContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 5,
+  },
+  removeButton: {
+    backgroundColor: '#e53e3e',
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 10,
+  },
+  removeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
   nextButton: {
     backgroundColor: '#3ba99c',

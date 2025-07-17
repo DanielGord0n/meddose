@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   SafeAreaView,
+  TextInput,
 } from 'react-native';
 import { medicalConditions, getConditionsByCategory } from '../../lib/medicalConditions';
 
@@ -21,6 +22,7 @@ export const MedicalConditionsScreen: React.FC<MedicalConditionsScreenProps> = (
   onBack,
 }) => {
   const [selectedConditions, setSelectedConditions] = useState<string[]>(value || []);
+  const [customCondition, setCustomCondition] = useState<string>('');
   const [showCategories, setShowCategories] = useState(true);
   const conditionsByCategory = getConditionsByCategory();
 
@@ -102,6 +104,39 @@ export const MedicalConditionsScreen: React.FC<MedicalConditionsScreenProps> = (
           Please select any medical conditions you currently have or have had in the past.
         </Text>
         
+        <View style={styles.customInputContainer}>
+          <Text style={styles.customInputLabel}>Custom Medical Condition:</Text>
+          <View style={styles.inputRow}>
+            <TextInput
+              style={styles.customInput}
+              value={customCondition}
+              onChangeText={setCustomCondition}
+              placeholder="Enter condition name..."
+              placeholderTextColor="#a0aec0"
+            />
+            <TouchableOpacity
+              style={[
+                styles.addButton,
+                !customCondition.trim() && styles.addButtonDisabled,
+              ]}
+              onPress={() => {
+                if (customCondition.trim()) {
+                  setSelectedConditions(prev => [...prev, customCondition.trim()]);
+                  setCustomCondition('');
+                }
+              }}
+              disabled={!customCondition.trim()}
+            >
+              <Text style={[
+                styles.addButtonText,
+                !customCondition.trim() && styles.addButtonTextDisabled,
+              ]}>
+                Add
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        
         <TouchableOpacity
           style={styles.toggleButton}
           onPress={() => setShowCategories(!showCategories)}
@@ -127,9 +162,19 @@ export const MedicalConditionsScreen: React.FC<MedicalConditionsScreenProps> = (
             <Text style={styles.selectedTitle}>
               Selected ({selectedConditions.length}):
             </Text>
-            <Text style={styles.selectedText}>
-              {selectedConditions.join(', ')}
-            </Text>
+            {selectedConditions.map((condition, index) => (
+              <View key={index} style={styles.selectedItemContainer}>
+                <Text style={styles.selectedText}>{condition}</Text>
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => {
+                    setSelectedConditions(prev => prev.filter((_, i) => i !== index));
+                  }}
+                >
+                  <Text style={styles.removeButtonText}>×</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
           </View>
         )}
 
@@ -267,6 +312,69 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#4a5568',
     lineHeight: 20,
+    flex: 1,
+  },
+  selectedItemContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 5,
+  },
+  removeButton: {
+    backgroundColor: '#e53e3e',
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 10,
+  },
+  removeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  customInputContainer: {
+    marginBottom: 20,
+  },
+  customInputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2d3748',
+    marginBottom: 8,
+  },
+  customInput: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: '#2d3748',
+    flex: 1,
+    marginRight: 10,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addButton: {
+    backgroundColor: '#3ba99c',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+  },
+  addButtonDisabled: {
+    backgroundColor: '#a0aec0',
+  },
+  addButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  addButtonTextDisabled: {
+    color: '#ffffff',
   },
   nextButton: {
     backgroundColor: '#3ba99c',

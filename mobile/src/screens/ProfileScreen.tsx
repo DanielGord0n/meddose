@@ -19,6 +19,8 @@ interface ProfileScreenProps {
   userAge: string;
   userWeight: string;
   userHeight: string;
+  userMedicalConditions: string[];
+  userMedications: string[];
   onDosage: () => void;
   onHistory: () => void;
   onConnect: () => void;
@@ -33,6 +35,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   userAge,
   userWeight,
   userHeight,
+  userMedicalConditions,
+  userMedications,
   onDosage,
   onHistory,
   onConnect,
@@ -40,6 +44,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onLogout,
 }) => {
   const [showSupportModal, setShowSupportModal] = useState(false);
+
+  // Debug logging
+  console.log('ProfileScreen - userMedications:', userMedications);
+  console.log('ProfileScreen - userMedicalConditions:', userMedicalConditions);
 
   const handleDeleteData = () => {
     Alert.alert(
@@ -117,6 +125,36 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <View style={styles.profileItem}>
                   <Text style={styles.profileItemLabel}>Height</Text>
                   <Text style={styles.profileItemValue}>{userHeight}</Text>
+                </View>
+                
+                <View style={styles.profileItem}>
+                  <Text style={styles.profileItemLabel}>Medical Conditions</Text>
+                  {userMedicalConditions.length > 0 ? (
+                    <View style={styles.verticalList}>
+                      {userMedicalConditions.map((condition, index) => (
+                        <Text key={index} style={styles.profileItemValue}>
+                          • {condition}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : (
+                    <Text style={styles.profileItemValue}>None reported</Text>
+                  )}
+                </View>
+                
+                <View style={styles.profileItem}>
+                  <Text style={styles.profileItemLabel}>Medications</Text>
+                  {userMedications.length > 0 ? (
+                    <View style={styles.verticalList}>
+                      {userMedications.map((medication, index) => (
+                        <Text key={index} style={styles.profileItemValue}>
+                          • {medication}
+                        </Text>
+                      ))}
+                    </View>
+                  ) : (
+                    <Text style={styles.profileItemValue}>None reported</Text>
+                  )}
                 </View>
               </View>
             </View>
@@ -324,6 +362,9 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.primary,
     fontWeight: '600',
+  },
+  verticalList: {
+    marginTop: 4,
   },
   settingItem: {
     flexDirection: 'row',
