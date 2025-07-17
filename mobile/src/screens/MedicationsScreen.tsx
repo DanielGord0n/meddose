@@ -1,0 +1,332 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+  SafeAreaView,
+  TextInput,
+} from 'react-native';
+import { commonMedications, getMedicationsByCategory } from '../../lib/medications';
+
+interface MedicationsScreenProps {
+  value: string;
+  onNext: (medication: string) => void;
+  onBack: () => void;
+}
+
+export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
+  value,
+  onNext,
+  onBack,
+}) => {
+  const [selectedMedication, setSelectedMedication] = useState<string>(value || '');
+  const [customMedication, setCustomMedication] = useState<string>('');
+  const [showCategories, setShowCategories] = useState(true);
+  const medicationsByCategory = getMedicationsByCategory();
+
+  const selectMedication = (medication: string) => {
+    if (medication === 'Other') {
+      setSelectedMedication('');
+    } else {
+      setSelectedMedication(medication);
+      setCustomMedication('');
+    }
+  };
+
+  const handleNext = () => {
+    const finalMedication = customMedication.trim() || selectedMedication;
+    onNext(finalMedication);
+  };
+
+  const isNextEnabled = () => {
+    return selectedMedication || customMedication.trim();
+  };
+
+  const renderMedicationsList = () => {
+    if (showCategories) {
+      return Object.entries(medicationsByCategory).map(([category, medications]) => (
+        <View key={category} style={styles.categoryContainer}>
+          <Text style={styles.categoryTitle}>{category}</Text>
+          {medications.map((medication) => (
+            <TouchableOpacity
+              key={medication}
+              style={[
+                styles.medicationButton,
+                selectedMedication === medication && styles.medicationButtonSelected,
+              ]}
+              onPress={() => selectMedication(medication)}
+            >
+              <Text
+                style={[
+                  styles.medicationText,
+                  selectedMedication === medication && styles.medicationTextSelected,
+                ]}
+              >
+                {medication}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ));
+    } else {
+      return commonMedications.map((medication) => (
+        <TouchableOpacity
+          key={medication}
+          style={[
+            styles.medicationButton,
+            selectedMedication === medication && styles.medicationButtonSelected,
+          ]}
+          onPress={() => selectMedication(medication)}
+        >
+          <Text
+            style={[
+              styles.medicationText,
+              selectedMedication === medication && styles.medicationTextSelected,
+            ]}
+          >
+            {medication}
+          </Text>
+        </TouchableOpacity>
+      ));
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={onBack} style={styles.backButton}>
+          <Text style={styles.backText}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.title}>Current Medication</Text>
+        <View style={styles.placeholder} />
+      </View>
+
+      <View style={styles.content}>
+        <Text style={styles.subtitle}>
+          What is your primary medication? Select from the list or enter a custom medication name.
+        </Text>
+        
+        <View style={styles.customInputContainer}>
+          <Text style={styles.customInputLabel}>Custom Medication:</Text>
+          <TextInput
+            style={styles.customInput}
+            value={customMedication}
+            onChangeText={(text) => {
+              setCustomMedication(text);
+              if (text.trim()) {
+                setSelectedMedication('');
+              }
+            }}
+            placeholder="Enter medication name..."
+            placeholderTextColor="#a0aec0"
+          />
+        </View>
+
+        <TouchableOpacity
+          style={styles.toggleButton}
+          onPress={() => setShowCategories(!showCategories)}
+        >
+          <Text style={styles.toggleText}>
+            {showCategories ? 'Show All' : 'Show by Category'}
+          </Text>
+        </TouchableOpacity>
+
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+          {renderMedicationsList()}
+          
+          <TouchableOpacity
+            style={styles.noneButton}
+            onPress={() => {
+              setSelectedMedication('No current medication');
+              setCustomMedication('');
+            }}
+          >
+            <Text style={styles.noneText}>No current medication</Text>
+          </TouchableOpacity>
+        </ScrollView>
+
+        {(selectedMedication || customMedication) && (
+          <View style={styles.selectedContainer}>
+            <Text style={styles.selectedTitle}>Selected:</Text>
+            <Text style={styles.selectedText}>
+              {customMedication.trim() || selectedMedication}
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={[
+            styles.nextButton,
+            !isNextEnabled() && styles.nextButtonDisabled,
+          ]}
+          onPress={handleNext}
+          disabled={!isNextEnabled()}
+        >
+          <Text style={styles.nextButtonText}>Continue</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8f9fa',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e9ecef',
+  },
+  backButton: {
+    padding: 10,
+  },
+  backText: {
+    fontSize: 16,
+    color: '#3ba99c',
+    fontWeight: '600',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#2d3748',
+  },
+  placeholder: {
+    width: 50,
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#4a5568',
+    textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 24,
+  },
+  customInputContainer: {
+    marginBottom: 20,
+  },
+  customInputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2d3748',
+    marginBottom: 8,
+  },
+  customInput: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    color: '#2d3748',
+  },
+  toggleButton: {
+    backgroundColor: '#e2e8f0',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+  toggleText: {
+    fontSize: 14,
+    color: '#4a5568',
+    fontWeight: '600',
+  },
+  scrollView: {
+    flex: 1,
+    marginBottom: 20,
+  },
+  categoryContainer: {
+    marginBottom: 20,
+  },
+  categoryTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2d3748',
+    marginBottom: 10,
+    paddingHorizontal: 10,
+  },
+  medicationButton: {
+    backgroundColor: '#ffffff',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  medicationButtonSelected: {
+    backgroundColor: '#3ba99c',
+    borderColor: '#3ba99c',
+  },
+  medicationText: {
+    fontSize: 15,
+    color: '#4a5568',
+    fontWeight: '500',
+  },
+  medicationTextSelected: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  noneButton: {
+    backgroundColor: '#f7fafc',
+    paddingVertical: 15,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginTop: 20,
+  },
+  noneText: {
+    fontSize: 16,
+    color: '#4a5568',
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  selectedContainer: {
+    backgroundColor: '#e6fffa',
+    padding: 15,
+    borderRadius: 8,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#3ba99c',
+  },
+  selectedTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2d3748',
+    marginBottom: 5,
+  },
+  selectedText: {
+    fontSize: 14,
+    color: '#4a5568',
+    lineHeight: 20,
+  },
+  nextButton: {
+    backgroundColor: '#3ba99c',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  nextButtonDisabled: {
+    backgroundColor: '#a0aec0',
+  },
+  nextButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+});
