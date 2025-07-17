@@ -1,7 +1,7 @@
 // API utilities for authentication
 // Use your local IP address for mobile development
 // Replace with your actual IP address when testing on device
-const API_BASE_URL = 'http://192.168.1.130:3001/api';
+const API_BASE_URL = 'http://192.168.2.218:3001/api';
 
 export interface User {
   _id: string;
