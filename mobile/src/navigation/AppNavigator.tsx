@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SplashScreen } from '../screens/SplashScreen';
 import { IntroScreen } from '../screens/IntroScreen';
+import { LoginScreen } from '../screens/LoginScreen';
+import { SignUpScreen } from '../screens/SignUpScreen';
 import { NameScreen } from '../screens/NameScreen';
 import { SexScreen } from '../screens/SexScreen';
 import { AgeScreen } from '../screens/AgeScreen';
@@ -23,11 +25,16 @@ import {
   getDefaultWeightUnit,
   getDefaultHeightUnit
 } from '../../lib/smartDefaults';
+import { authAPI, User } from '../utils/auth';
+import { storage } from '../utils/storage';
+import { Alert } from 'react-native';
 
 export type Screen = 
   | 'splash'
-  | 'terms'
   | 'intro'
+  | 'login'
+  | 'signup'
+  | 'terms'
   | 'name'
   | 'sex'
   | 'age'
@@ -62,6 +69,8 @@ export interface FormData {
 
 export const AppNavigator: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<Screen>('splash');
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   
   // Initialize form data with smart defaults
   const [formData, setFormData] = useState<FormData>({
@@ -81,6 +90,34 @@ export const AppNavigator: React.FC = () => {
     password: '',
   });
 
+  // Check for existing authentication on app start
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
+
+  const checkAuthStatus = async () => {
+    try {
+      const token = await storage.getToken();
+      const userData = await storage.getUserData();
+      
+      if (token && userData) {
+        // Verify token is still valid
+        const { valid, user } = await authAPI.verifyToken(token);
+        if (valid && user) {
+          setCurrentUser(user);
+          setIsAuthenticated(true);
+          setCurrentScreen('dashboard');
+          return;
+        } else {
+          // Clear invalid token
+          await storage.clearAll();
+        }
+      }
+    } catch (error) {
+      console.error('Error checking auth status:', error);
+    }
+  };
+
   const navigateTo = (screen: Screen) => {
     setCurrentScreen(screen);
   };
@@ -89,24 +126,95 @@ export const AppNavigator: React.FC = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleLoginSuccess = async (authResponse: any) => {
+    try {
+      await storage.setToken(authResponse.token);
+      await storage.setUserData(authResponse.user);
+      setCurrentUser(authResponse.user);
+      setIsAuthenticated(true);
+      navigateTo('dashboard');
+    } catch (error) {
+      console.error('Error handling login success:', error);
+      Alert.alert('Error', 'Something went wrong. Please try again.');
+    }
+  };
+
+  const handleSignUpComplete = async () => {
+    try {
+      // Create account with all collected data
+      const signUpData = {
+        email: formData.email,
+        password: formData.password,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        biologicalSex: formData.biologicalSex,
+        birthYear: formData.birthYear,
+        weight: formData.weight,
+        weightUnit: formData.weightUnit,
+        height: formData.height,
+        heightUnit: formData.heightUnit,
+        medicalConditions: formData.medicalConditions,
+        medication: formData.medication,
+        symptoms: formData.symptoms,
+        mood: formData.mood,
+      };
+
+      const authResponse = await authAPI.signUp(signUpData);
+      await handleLoginSuccess(authResponse);
+    } catch (error: any) {
+      console.error('Sign up error:', error);
+      Alert.alert('Sign Up Failed', error.message || 'Something went wrong. Please try again.');
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await storage.clearAll();
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+      setCurrentScreen('splash');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
+
   const renderScreen = () => {
     switch (currentScreen) {
       case 'splash':
-        return <SplashScreen onComplete={() => navigateTo('terms')} />;
-      
-      case 'terms':
-        return (
-          <TermsScreen
-            onAccept={() => navigateTo('intro')}
-            onDecline={() => navigateTo('splash')}
-          />
-        );
+        return <SplashScreen onComplete={() => navigateTo('intro')} />;
       
       case 'intro':
         return (
           <IntroScreen
-            onNext={() => navigateTo('name')}
-            onLogin={() => navigateTo('dashboard')} // For now, skip to dashboard
+            onNext={() => navigateTo('signup')}
+            onLogin={() => navigateTo('login')}
+          />
+        );
+
+      case 'login':
+        return (
+          <LoginScreen
+            onLoginSuccess={handleLoginSuccess}
+            onBack={() => navigateTo('intro')}
+            onSignUp={() => navigateTo('signup')}
+          />
+        );
+
+      case 'signup':
+        return (
+          <SignUpScreen
+            onSignUpSuccess={() => navigateTo('terms')}
+            onBack={() => navigateTo('intro')}
+            onLogin={() => navigateTo('login')}
+            onUpdateFormData={(field, value) => updateFormData(field as keyof FormData, value)}
+          />
+        );
+      
+      case 'terms':
+        return (
+          <TermsScreen
+            onAccept={() => navigateTo('name')}
+            onDecline={() => navigateTo('signup')}
           />
         );
       
@@ -118,7 +226,7 @@ export const AppNavigator: React.FC = () => {
               updateFormData('firstName', value);
               navigateTo('sex');
             }}
-            onBack={() => navigateTo('intro')}
+            onBack={() => navigateTo('terms')}
           />
         );
       
@@ -214,9 +322,9 @@ export const AppNavigator: React.FC = () => {
         return (
           <MoodScreen
             value={formData.mood}
-            onNext={(mood) => {
+            onNext={async (mood) => {
               updateFormData('mood', mood);
-              navigateTo('dashboard');
+              await handleSignUpComplete();
             }}
             onBack={() => navigateTo('symptoms')}
           />
@@ -225,7 +333,7 @@ export const AppNavigator: React.FC = () => {
       case 'dashboard':
         return (
           <DashboardScreen
-            userName={formData.firstName}
+            userName={currentUser?.firstName || formData.firstName}
             onStartAssessment={() => navigateTo('daily_assessment')}
             onHistory={() => navigateTo('history')}
             onConnect={() => navigateTo('connect')}
@@ -236,7 +344,7 @@ export const AppNavigator: React.FC = () => {
       case 'daily_assessment':
         return (
           <DailyAssessmentScreen
-            userName={formData.firstName}
+            userName={currentUser?.firstName || formData.firstName}
             onComplete={(assessment) => {
               // Here you would typically save the assessment and calculate dosage
               // For now, just go back to dashboard
@@ -267,17 +375,17 @@ export const AppNavigator: React.FC = () => {
       case 'profile':
         return (
           <ProfileScreen
-            userName={formData.firstName}
-            userEmail={`${formData.firstName.toLowerCase()}@gmail.com`} // Mock email for now
-            userSex={formData.biologicalSex}
-            userAge={formData.birthYear}
-            userWeight={`${formData.weight} ${formData.weightUnit}`}
-            userHeight={`${formData.height} ${formData.heightUnit}`}
+            userName={currentUser?.firstName || formData.firstName}
+            userEmail={currentUser?.email || formData.email}
+            userSex={currentUser?.biologicalSex || formData.biologicalSex}
+            userAge={currentUser?.birthYear || formData.birthYear}
+            userWeight={`${currentUser?.weight || formData.weight} ${currentUser?.weightUnit || formData.weightUnit}`}
+            userHeight={`${currentUser?.height || formData.height} ${currentUser?.heightUnit || formData.heightUnit}`}
             onDosage={() => navigateTo('dashboard')}
             onHistory={() => navigateTo('history')}
             onConnect={() => navigateTo('connect')}
             onEditProfile={() => navigateTo('name')} // Go back to start of profile setup
-            onLogout={() => navigateTo('intro')} // Go back to intro
+            onLogout={handleLogout}
           />
         );
       
