@@ -70,8 +70,13 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
 
   const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
     if (newUnit !== currentUnit && currentWeight) {
-      const convertedWeight = convertWeight(currentWeight, currentUnit, newUnit);
-      setCurrentWeight(convertedWeight);
+      const parsedWeight = parseFloat(currentWeight);
+      if (!isNaN(parsedWeight)) {
+        const convertedWeight = convertWeight(parsedWeight, currentUnit, newUnit);
+        setCurrentWeight(convertedWeight.toString());
+      } else {
+        setCurrentWeight('');
+      }
     }
     setCurrentUnit(newUnit);
   };

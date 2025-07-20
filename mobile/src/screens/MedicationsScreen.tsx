@@ -44,12 +44,26 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
     setCustomMedication('');
   };
 
-  const handleNext = () => {
-    onNext(selectedMedications);
+  const handleNext = async () => {
+    console.log('MedicationsScreen: handleNext called');
+    let finalMedications = [...selectedMedications];
+    
+    // If there's a custom medication typed but not added, add it
+    if (customMedication.trim() && !finalMedications.includes(customMedication.trim())) {
+      finalMedications.push(customMedication.trim());
+    }
+    
+    console.log('MedicationsScreen: Final medications:', finalMedications);
+    
+    try {
+      await onNext(finalMedications);
+    } catch (error) {
+      console.error('MedicationsScreen: Error in onNext:', error);
+    }
   };
 
   const isNextEnabled = () => {
-    return selectedMedications.length > 0;
+    return selectedMedications.length > 0 || customMedication.trim().length > 0;
   };
 
   const renderMedicationsList = () => {
@@ -399,9 +413,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 10,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   nextButtonDisabled: {
-    backgroundColor: '#a0aec0',
+    backgroundColor: '#cbd5e0',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   nextButtonText: {
     fontSize: 16,

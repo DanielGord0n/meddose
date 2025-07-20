@@ -1,5 +1,3 @@
-// Simple in-memory storage for demonstration
-// In a real app, you'd want to use AsyncStorage or similar
 let tokenStorage: string | null = null;
 let userDataStorage: any = null;
 

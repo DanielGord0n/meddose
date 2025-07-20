@@ -26,13 +26,18 @@ import {
 } from '../../lib/smartDefaults';
 import { authAPI, User } from '../utils/auth';
 import { storage } from '../utils/storage';
-import { Alert } from 'react-native';
+import { Alert, Modal, TouchableOpacity, ScrollView, Text, View } from 'react-native';
+
+import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen';
+import { ResetPasswordScreen } from '../screens/ResetPasswordScreen';
+import VerifySignupScreen from '../screens/VerifySignupScreen';
 
 export type Screen = 
   | 'splash'
   | 'intro'
   | 'login'
   | 'signup'
+  | 'verify_signup'
   | 'terms'
   | 'name'
   | 'sex'
@@ -45,7 +50,9 @@ export type Screen =
   | 'daily_assessment'
   | 'history'
   | 'connect'
-  | 'profile';
+  | 'profile'
+  | 'forgot_password'
+  | 'reset_password';
 
 export interface FormData {
   firstName: string;
@@ -67,6 +74,8 @@ export const AppNavigator: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState<string>('');
+  const [showModal, setShowModal] = useState<null | 'terms' | 'privacy'>(null);
   
   // Initialize form data with smart defaults
   const [formData, setFormData] = useState<FormData>({
@@ -86,30 +95,46 @@ export const AppNavigator: React.FC = () => {
 
   // Check for existing authentication on app start
   useEffect(() => {
-    checkAuthStatus();
+  checkAuthStatus();
   }, []);
-
+  
+  // Helper: Check if user has completed signup info
+  const isSignupComplete = () =>
+  !!formData.email &&
+  !!formData.password &&
+  !!formData.firstName &&
+  !!formData.biologicalSex &&
+  !!formData.birthYear &&
+  !!formData.weight &&
+  !!formData.weightUnit &&
+  !!formData.height &&
+  !!formData.heightUnit;
+  
   const checkAuthStatus = async () => {
-    try {
-      const token = await storage.getToken();
-      const userData = await storage.getUserData();
-      
-      if (token && userData) {
-        // Verify token is still valid
-        const { valid, user } = await authAPI.verifyToken(token);
-        if (valid && user) {
-          setCurrentUser(user);
-          setIsAuthenticated(true);
-          setCurrentScreen('dashboard');
-          return;
-        } else {
-          // Clear invalid token
-          await storage.clearAll();
-        }
-      }
-    } catch (error) {
-      console.error('Error checking auth status:', error);
+  try {
+  const token = await storage.getToken();
+  const userData = await storage.getUserData();
+  
+  if (token && userData) {
+    // Verify token is still valid
+    const { valid, user } = await authAPI.verifyToken(token);
+    if (valid && user) {
+      setCurrentUser(user);
+      setIsAuthenticated(true);
+      setCurrentScreen('dashboard');
+      return;
+    } else {
+      // Clear invalid token
+      await storage.clearAll();
+      setCurrentScreen('login');
     }
+  } else {
+    setCurrentScreen('login');
+  }
+  } catch (error) {
+    console.error('Error checking auth status:', error);
+    setCurrentScreen('login');
+  }
   };
 
   const navigateTo = (screen: Screen) => {
@@ -134,6 +159,11 @@ export const AppNavigator: React.FC = () => {
   };
 
   const handleSignUpComplete = async () => {
+    // Validate required fields before attempting signup
+    if (!formData.email || !formData.password || !formData.firstName || !formData.biologicalSex || !formData.birthYear || !formData.weight || !formData.weightUnit || !formData.height || !formData.heightUnit) {
+      Alert.alert('Missing Information', 'Please complete all required fields in the signup flow.');
+      return;
+    }
     try {
       // Create account with all collected data
       const signUpData = {
@@ -150,9 +180,9 @@ export const AppNavigator: React.FC = () => {
         medicalConditions: formData.medicalConditions,
         medications: formData.medications,
       };
-
       const authResponse = await authAPI.signUp(signUpData);
-      await handleLoginSuccess(authResponse);
+      // Instead of logging in, go to verify page
+      navigateTo('verify_signup');
     } catch (error: any) {
       console.error('Sign up error:', error);
       Alert.alert('Sign Up Failed', error.message || 'Something went wrong. Please try again.');
@@ -160,6 +190,7 @@ export const AppNavigator: React.FC = () => {
   };
 
   const handleProfileUpdate = async () => {
+    console.log('AppNavigator: handleProfileUpdate started');
     try {
       const token = await storage.getToken();
       if (!token) {
@@ -180,6 +211,7 @@ export const AppNavigator: React.FC = () => {
         medications: formData.medications,
       };
 
+      console.log('AppNavigator: updateData:', updateData);
       const response = await authAPI.updateProfile(token, updateData);
       
       // Update local storage and state
@@ -225,19 +257,139 @@ export const AppNavigator: React.FC = () => {
             onLoginSuccess={handleLoginSuccess}
             onBack={() => navigateTo('intro')}
             onSignUp={() => navigateTo('signup')}
+            onForgotPassword={() => navigateTo('forgot_password')}
           />
         );
 
       case 'signup':
         return (
-          <SignUpScreen
-            onSignUpSuccess={() => navigateTo('terms')}
-            onBack={() => navigateTo('intro')}
-            onLogin={() => navigateTo('login')}
-            onUpdateFormData={(field, value) => updateFormData(field as keyof FormData, value)}
-          />
+          <>
+            <SignUpScreen
+              onSignUpSuccess={() => navigateTo('verify_signup')}
+              onBack={() => navigateTo('intro')}
+              onLogin={() => navigateTo('login')}
+              onUpdateFormData={(field, value) => updateFormData(field as keyof FormData, value)}
+              onShowTerms={() => setShowModal('terms')}
+              onShowPrivacy={() => setShowModal('privacy')}
+            />
+            <Modal
+              visible={showModal !== null}
+              transparent={true}
+              animationType="fade"
+              onRequestClose={() => setShowModal(null)}
+            >
+              <TouchableOpacity
+                style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}
+                onPress={() => setShowModal(null)}
+                activeOpacity={1}
+              >
+                <View style={{ backgroundColor: '#fff', borderRadius: 12, padding: 20, maxWidth: '90%', minWidth: '80%' }}>
+                  <Text style={{ fontWeight: 'bold', fontSize: 18, marginBottom: 10, color: '#2d3748', textAlign: 'center' }}>
+                    {showModal === 'terms' ? 'Terms of Service' : 'Privacy Policy'}
+                  </Text>
+                  <ScrollView style={{ maxHeight: 400 }}>
+                    {showModal === 'terms' && (
+                      <Text style={{ color: '#222', fontSize: 15, lineHeight: 22 }}>
+Aptamer Therapeutic Platform - Terms of Service
+
+Last updated: December 2024
+
+1. Acceptance of Terms
+By accessing and using the Aptamer Therapeutic Platform ("Service"), you accept and agree to be bound by the terms and provision of this agreement.
+
+2. Medical Disclaimer
+This application is for informational purposes only and is not intended to replace professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.
+
+3. Data Collection and Privacy
+We collect health information you provide to deliver personalized dosage recommendations. All data is encrypted and stored securely. We do not share your personal health information with third parties without your explicit consent, except as required by law.
+
+4. AI-Powered Recommendations
+Our platform uses artificial intelligence to provide dosage recommendations. These recommendations are based on the information you provide and should not be considered as medical prescriptions. Always consult with your healthcare provider before making any changes to your medication regimen.
+
+5. User Responsibilities
+You are responsible for providing accurate and complete information. You must not use this service if you are under 13 years of age. You agree to use the service only for lawful purposes and in accordance with these terms.
+
+6. Limitation of Liability
+The service is provided "as is" without warranties of any kind. We shall not be liable for any damages arising from the use of this service, including but not limited to medical complications, adverse reactions, or treatment delays.
+
+7. Changes to Terms
+We reserve the right to modify these terms at any time. Continued use of the service after changes constitutes acceptance of the new terms.
+
+8. Contact Information
+For questions about these terms, please contact us at support@aptamer-therapeutic.com
+                      </Text>
+                    )}
+                    {showModal === 'privacy' && (
+                      <Text style={{ color: '#222', fontSize: 15, lineHeight: 22 }}>
+Privacy Policy
+
+Last updated: December 2024
+
+1. Introduction
+Aptamer Therapeutic is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and health information when you use our medical dosage app.
+
+2. Information We Collect
+We collect information you provide directly, such as your name, email, biological sex, age, weight, height, medical conditions, and medications. We may also collect usage data and device information for analytics and security.
+
+3. Use of Information
+We use your information to provide personalized dosage recommendations, improve our services, and communicate with you. We do not use your health data for marketing purposes.
+
+4. Data Sharing and Disclosure
+We do not share your personal or health information with third parties except:
+- With your explicit consent
+- As required by law or to comply with legal obligations
+- To protect the rights, property, or safety of our users or the public
+
+5. Data Security
+We use industry-standard encryption and security measures to protect your data. Access to your information is restricted to authorized personnel only.
+
+6. Data Retention
+We retain your information only as long as necessary to provide our services or as required by law. You may request deletion of your data at any time.
+
+7. Your Rights
+You have the right to access, update, or delete your personal information. Contact us at support@aptamer-therapeutic.com for any privacy-related requests.
+
+8. Children's Privacy
+Our app is not intended for children under 13. We do not knowingly collect information from children under 13.
+
+9. Changes to This Policy
+We may update this Privacy Policy from time to time. We will notify you of any significant changes.
+
+10. Contact Us
+If you have questions about this Privacy Policy, contact us at support@aptamer-therapeutic.com
+                      </Text>
+                    )}
+                  </ScrollView>
+                </View>
+              </TouchableOpacity>
+            </Modal>
+          </>
         );
       
+      case 'verify_signup':
+        return (
+          <VerifySignupScreen
+            route={{ params: { email: formData.email } }}
+            onBack={() => navigateTo('signup')}
+            onSuccess={async () => {
+              // Log the user in after verification
+              try {
+                const loginRes = await authAPI.login({
+                  email: formData.email,
+                  password: formData.password,
+                });
+                await storage.setToken(loginRes.token);
+                await storage.setUserData(loginRes.user);
+                setCurrentUser(loginRes.user);
+                setIsAuthenticated(true);
+                navigateTo('name');
+              } catch (err) {
+                Alert.alert('Login after verification failed', err.message || 'Please try again.');
+                navigateTo('login');
+              }
+            }}
+          />
+        );
       case 'terms':
         return (
           <TermsScreen
@@ -330,22 +482,66 @@ export const AppNavigator: React.FC = () => {
         );
 
       case 'medications':
+        if (!isSignupComplete()) {
+          return <SignUpScreen
+            onSignUpSuccess={() => navigateTo('terms')}
+            onBack={() => navigateTo('intro')}
+            onLogin={() => navigateTo('login')}
+            onUpdateFormData={(field, value) => updateFormData(field as keyof FormData, value)}
+          />;
+        }
         return (
-          <MedicationsScreen
-            value={formData.medications}
-            onNext={(medications) => {
-              updateFormData('medications', medications);
-              if (isEditMode) {
-                handleProfileUpdate();
-              } else {
-                handleSignUpComplete();
+        <MedicationsScreen
+          value={formData.medications}
+          onNext={async (medications) => {
+            updateFormData('medications', medications);
+            if (isEditMode) {
+              await handleProfileUpdate();
+              // handleProfileUpdate already navigates to dashboard
+            } else {
+              // Instead of calling signup again, update the user profile
+              try {
+                const token = await storage.getToken();
+                if (!token) {
+                  Alert.alert('Error', 'No token found. Please log in again.');
+                  navigateTo('login');
+                  return;
+                }
+                const updateData = {
+                  firstName: formData.firstName,
+                  lastName: formData.lastName,
+                  biologicalSex: formData.biologicalSex,
+                  birthYear: formData.birthYear,
+                  weight: formData.weight,
+                  weightUnit: formData.weightUnit,
+                  height: formData.height,
+                  heightUnit: formData.heightUnit,
+                  medicalConditions: formData.medicalConditions,
+                  medications,
+                };
+                const response = await authAPI.updateProfile(token, updateData);
+                await storage.setUserData(response.user);
+                setCurrentUser(response.user);
+                navigateTo('dashboard');
+              } catch (error) {
+                Alert.alert('Profile update failed', error.message || 'Please try again.');
               }
-            }}
-            onBack={() => navigateTo('medical_conditions')}
-          />
+            }
+          }}
+          onBack={() => navigateTo('medical_conditions')}
+        />
+          
         );
       
       case 'dashboard':
+        if (!isSignupComplete()) {
+          return <SignUpScreen
+            onSignUpSuccess={() => navigateTo('terms')}
+            onBack={() => navigateTo('intro')}
+            onLogin={() => navigateTo('login')}
+            onUpdateFormData={(field, value) => updateFormData(field as keyof FormData, value)}
+          />;
+        }
         return (
           <DashboardScreen
             userName={currentUser?.firstName || formData.firstName}
@@ -388,6 +584,14 @@ export const AppNavigator: React.FC = () => {
         );
       
       case 'profile':
+        if (!isSignupComplete()) {
+          return <SignUpScreen
+            onSignUpSuccess={() => navigateTo('terms')}
+            onBack={() => navigateTo('intro')}
+            onLogin={() => navigateTo('login')}
+            onUpdateFormData={(field, value) => updateFormData(field as keyof FormData, value)}
+          />;
+        }
         return (
           <ProfileScreen
             userName={currentUser?.firstName || formData.firstName}
@@ -426,6 +630,24 @@ export const AppNavigator: React.FC = () => {
           />
         );
       
+      case 'forgot_password':
+        return (
+          <ForgotPasswordScreen
+            onCodeSent={(email) => {
+              setResetEmail(email);
+              navigateTo('reset_password');
+            }}
+            onBack={() => navigateTo('login')}
+          />
+        );
+      case 'reset_password':
+        return (
+          <ResetPasswordScreen
+            email={resetEmail}
+            onSuccess={() => navigateTo('login')}
+            onBack={() => navigateTo('forgot_password')}
+          />
+        );
       default:
         return <SplashScreen onComplete={() => navigateTo('terms')} />;
     }

@@ -9,14 +9,20 @@ import {
   SafeAreaView,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
 import { theme } from '../styles/theme';
+import { authAPI } from '../utils/auth';
 
 interface SignUpScreenProps {
   onSignUpSuccess: () => void;
   onBack: () => void;
   onLogin: () => void;
   onUpdateFormData: (field: string, value: string) => void;
+  onShowTerms?: () => void;
+  onShowPrivacy?: () => void;
 }
 
 export const SignUpScreen: React.FC<SignUpScreenProps> = ({
@@ -24,6 +30,8 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
   onBack,
   onLogin,
   onUpdateFormData,
+  onShowTerms,
+  onShowPrivacy,
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,7 +50,6 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
       hasNumber: /\d/.test(pwd),
       hasSpecial: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
     };
-
     strength = Object.values(checks).filter(Boolean).length;
     return { strength, checks };
   };
@@ -56,168 +63,184 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
-
     if (password !== confirmPassword) {
       Alert.alert('Error', 'Passwords do not match');
       return;
     }
-
     if (strength < 3) {
       Alert.alert('Error', 'Password is too weak. Please choose a stronger password.');
       return;
     }
-
     setLoading(true);
     try {
-      // Store email and password in form data for the onboarding process
       onUpdateFormData('email', email);
       onUpdateFormData('password', password);
-      
-      // Instead of creating account here, we'll do it after the questionnaire
-      onSignUpSuccess();
-    } catch (error) {
-      Alert.alert('Error', 'Something went wrong. Please try again.');
-      console.error('Sign up error:', error);
-    } finally {
+      // Call backend signup API with only email and password
+      const res = await authAPI.signUp({
+        email,
+        password
+      });
       setLoading(false);
+      if (res.success) {
+        onSignUpSuccess(); // Go to verification screen
+      } else {
+        Alert.alert('Error', res.message || 'Signup failed');
+      }
+    } catch (error: any) {
+      setLoading(false);
+      Alert.alert('Error', error.message || 'Signup failed');
+      console.error('Sign up error:', error);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Image
-            source={require('../../assets/images/chevron-left-2-2-1.png')}
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        <Image
-          source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
-          style={styles.headerLogo}
-          resizeMode="contain"
-        />
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.title}>Create your account</Text>
-        <Text style={styles.subtitle}>
-          Get started — just two more simple steps and you're in!
-        </Text>
-
-        <View style={styles.form}>
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <TouchableOpacity style={styles.backButton} onPress={onBack}>
+              <Image
+                source={require('../../assets/images/chevron-left-2-2-1.png')}
+                style={styles.backIcon}
+              />
+            </TouchableOpacity>
+            <Image
+              source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
+              style={styles.headerLogo}
+              resizeMode="contain"
             />
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordContainer}>
-              <TextInput
-                style={styles.passwordInput}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                secureTextEntry={!showPassword}
-              />
+          <View style={styles.content}>
+            <Text style={styles.title}>Create your account</Text>
+            <Text style={styles.subtitle}>
+              Get started — just two more simple steps and you're in!
+            </Text>
+
+            <View style={styles.form}>
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={styles.input}
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Enter your email"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholderTextColor="#aaa"
+                />
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Enter your password"
+                    secureTextEntry={!showPassword}
+                    placeholderTextColor="#aaa"
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeButton}
+                    onPress={() => setShowPassword(!showPassword)}
+                  >
+                    <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text>
+                  </TouchableOpacity>
+                </View>
+                {/* Password strength indicator */}
+                {password.length > 0 && (
+                  <View style={styles.strengthContainer}>
+                    <View style={[styles.strengthBar, { backgroundColor: strengthColor, width: `${(strength / 5) * 100}%` }]} />
+                    <Text style={[styles.strengthText, { color: strengthColor }]}>{strengthText}</Text>
+                  </View>
+                )}
+                {/* Password requirements */}
+                {password.length > 0 && (
+                  <View style={styles.requirementsContainer}>
+                    <Text style={[styles.requirement, checks.length && styles.requirementMet]}>
+                      ○ Is a minimum of 8 characters
+                    </Text>
+                    <Text style={[styles.requirement, checks.hasUpper && checks.hasLower && styles.requirementMet]}>
+                      ○ Has Uppercase and lowercase letters
+                    </Text>
+                    <Text style={[styles.requirement, checks.hasNumber && styles.requirementMet]}>
+                      ○ Has numbers
+                    </Text>
+                    <Text style={[styles.requirement, checks.hasSpecial && styles.requirementMet]}>
+                      ○ Has special characters
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Confirm Password</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Confirm your password"
+                    secureTextEntry={!showConfirmPassword}
+                    placeholderTextColor="#aaa"
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeButton}
+                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                  >
+                    <Text style={styles.eyeText}>{showConfirmPassword ? '🙈' : '👁️'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
               <TouchableOpacity
-                style={styles.eyeButton}
-                onPress={() => setShowPassword(!showPassword)}
+                style={[styles.signUpButton, loading && styles.signUpButtonDisabled]}
+                onPress={handleSignUp}
+                disabled={loading}
+                activeOpacity={0.85}
               >
-                <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text>
+                {loading ? (
+                  <ActivityIndicator color={theme.colors.text.inverse} />
+                ) : (
+                  <Text style={styles.signUpButtonText}>Create account</Text>
+                )}
+              </TouchableOpacity>
+
+              <View style={styles.termsContainer}>
+                <Text style={styles.termsText}>
+                  By signing in, you agree to the{' '}
+                  <Text style={styles.termsLink} onPress={onShowTerms}>Terms of Service</Text> and{' '}
+                  <Text style={styles.termsLink} onPress={onShowPrivacy}>Privacy Policy</Text>
+                </Text>
+              </View>
+
+              <TouchableOpacity style={styles.loginButton} onPress={onLogin} activeOpacity={0.85}>
+                <Text style={styles.loginText}>
+                  Already have an account? <Text style={styles.loginLink}>Sign In</Text>
+                </Text>
               </TouchableOpacity>
             </View>
-            
-            {/* Password strength indicator */}
-            {password.length > 0 && (
-              <View style={styles.strengthContainer}>
-                <View style={[styles.strengthBar, { backgroundColor: strengthColor, width: `${(strength / 5) * 100}%` }]} />
-                <Text style={[styles.strengthText, { color: strengthColor }]}>{strengthText}</Text>
-              </View>
-            )}
-
-            {/* Password requirements */}
-            {password.length > 0 && (
-              <View style={styles.requirementsContainer}>
-                <Text style={[styles.requirement, checks.length && styles.requirementMet]}>
-                  ○ Is a minimum of 8 characters
-                </Text>
-                <Text style={[styles.requirement, checks.hasUpper && checks.hasLower && styles.requirementMet]}>
-                  ○ Has Uppercase and lowercase letters
-                </Text>
-                <Text style={[styles.requirement, checks.hasNumber && styles.requirementMet]}>
-                  ○ Has numbers
-                </Text>
-                <Text style={[styles.requirement, checks.hasSpecial && styles.requirementMet]}>
-                  ○ Has special characters
-                </Text>
-              </View>
-            )}
           </View>
-
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Confirm Password</Text>
-            <View style={styles.passwordContainer}>
-              <TextInput
-                style={styles.passwordInput}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                placeholder="Confirm your password"
-                secureTextEntry={!showConfirmPassword}
-              />
-              <TouchableOpacity
-                style={styles.eyeButton}
-                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-              >
-                <Text style={styles.eyeText}>{showConfirmPassword ? '🙈' : '👁️'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <TouchableOpacity
-            style={[styles.signUpButton, loading && styles.signUpButtonDisabled]}
-            onPress={handleSignUp}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={theme.colors.text.inverse} />
-            ) : (
-              <Text style={styles.signUpButtonText}>Create account</Text>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.termsContainer}>
-            <Text style={styles.termsText}>
-              By signing in, you agree to the{' '}
-              <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
-              <Text style={styles.termsLink}>Privacy Policy</Text>
-            </Text>
-          </View>
-
-          <TouchableOpacity style={styles.loginButton} onPress={onLogin}>
-            <Text style={styles.loginText}>
-              Already have an account? <Text style={styles.loginLink}>Sign In</Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
     backgroundColor: theme.colors.background,
   },
   header: {
@@ -341,6 +364,11 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing[4],
     alignItems: 'center',
     marginTop: theme.spacing[4],
+    shadowColor: '#2a7be4',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   signUpButtonDisabled: {
     opacity: 0.6,
@@ -349,6 +377,7 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     fontWeight: '600',
     color: theme.colors.text.inverse,
+    letterSpacing: 0.5,
   },
   termsContainer: {
     alignItems: 'center',
@@ -364,6 +393,7 @@ const styles = StyleSheet.create({
   termsLink: {
     color: theme.colors.primary,
     fontWeight: '600',
+    textDecorationLine: 'underline',
   },
   loginButton: {
     alignItems: 'center',
@@ -376,5 +406,6 @@ const styles = StyleSheet.create({
   loginLink: {
     color: theme.colors.primary,
     fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });

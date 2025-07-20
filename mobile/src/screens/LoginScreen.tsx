@@ -17,12 +17,14 @@ interface LoginScreenProps {
   onLoginSuccess: (userData: any) => void;
   onBack: () => void;
   onSignUp: () => void;
+  onForgotPassword: () => void;
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
   onLoginSuccess,
   onBack,
   onSignUp,
+  onForgotPassword,
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -100,6 +102,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </TouchableOpacity>
             </View>
           </View>
+
+          <TouchableOpacity
+            style={styles.forgotPasswordButton}
+            onPress={onForgotPassword}
+          >
+            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.loginButton, loading && styles.loginButtonDisabled]}
@@ -231,6 +240,16 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     fontWeight: '600',
     color: theme.colors.text.inverse,
+  },
+  forgotPasswordButton: {
+    alignItems: 'flex-end',
+    marginTop: theme.spacing[2],
+    marginBottom: theme.spacing[2],
+  },
+  forgotPasswordText: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+    fontSize: theme.typography.fontSize.sm,
   },
   signUpButton: {
     alignItems: 'center',

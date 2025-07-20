@@ -14,5 +14,14 @@ echo.How to run this
 echo
 echo  cd to  mobile folder 
 echo   run npm install
-echo   npx expo start --clear
-pause
+echo   npx expo start --clear in mobile dir 
+
+
+echo  FOR BACKEND 
+echo For email services, cd backend    run npm install nodemailer
+echo   
+echo  run npm install helmet validator
+echo  
+echo to run backend cd backend npm run dev check on http://localhost:5000/   aptamer api is working message should show
+echo  
+echo
