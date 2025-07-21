@@ -82,15 +82,13 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
             y: Math.max(0, scrollPosition),
             animated: true,
           });
-          
           // Update the scroll animated value to match
           scrollY.setValue(scrollPosition);
-          
           // Reset auto-scrolling flag after animation completes
           setTimeout(() => {
             isAutoScrolling.current = false;
-          }, 500);
-        }, 150);
+          }, 200);
+        }, 0);
       }
     }
   }, [selectedYear, years]);

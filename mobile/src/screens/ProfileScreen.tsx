@@ -275,7 +275,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <Text style={styles.modalTitle}>
               {modalContent === 'terms' ? 'Terms of Service' : modalContent === 'privacy' ? 'Privacy Policy' : 'Support'}
             </Text>
-            <ScrollView style={{ maxHeight: 400 }}>
+            <ScrollView style={{ maxHeight: '80%', minHeight: 200, paddingHorizontal: 4 }} contentContainerStyle={{ paddingBottom: 20 }}>
               {modalContent === 'terms' && (
                 <Text style={styles.modalText}>
 Aptamer Therapeutic Platform - Terms of Service

@@ -93,15 +93,14 @@ export const AppNavigator: React.FC = () => {
     password: '',
   });
 
-  // Check for existing authentication on app start
-  useEffect(() => {
-  checkAuthStatus();
-  }, []);
+  // Remove immediate auth check; handle after splash
+  // useEffect(() => {
+  //   checkAuthStatus();
+  // }, []);
   
   // Helper: Check if user has completed signup info
   const isSignupComplete = () =>
   !!formData.email &&
-  !!formData.password &&
   !!formData.firstName &&
   !!formData.biologicalSex &&
   !!formData.birthYear &&
@@ -151,6 +150,22 @@ export const AppNavigator: React.FC = () => {
       await storage.setUserData(authResponse.user);
       setCurrentUser(authResponse.user);
       setIsAuthenticated(true);
+      // Populate formData with user data to pass isSignupComplete()
+      setFormData(prev => ({
+        ...prev,
+        firstName: authResponse.user.firstName || '',
+        lastName: authResponse.user.lastName || '',
+        biologicalSex: authResponse.user.biologicalSex || '',
+        birthYear: authResponse.user.birthYear || '',
+        weight: authResponse.user.weight || '',
+        weightUnit: authResponse.user.weightUnit || 'kg',
+        height: authResponse.user.height || '',
+        heightUnit: authResponse.user.heightUnit || 'cm',
+        medicalConditions: authResponse.user.medicalConditions || [],
+        medications: authResponse.user.medications || [],
+        email: authResponse.user.email || '',
+        password: '', // Don't store password
+      }));
       navigateTo('dashboard');
     } catch (error) {
       console.error('Error handling login success:', error);

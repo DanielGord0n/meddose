@@ -19,9 +19,9 @@ import {
   getDefaultHeight,
   getDefaultHeightUnit,
   validateHeight,
-  convertHeight,
   getHeightValidationMessage,
 } from '../../lib/smartDefaults';
+import { convertHeight } from '../utils/conversions';
 
 interface HeightScreenProps {
   height: string;
