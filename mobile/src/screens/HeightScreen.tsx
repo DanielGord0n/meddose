@@ -16,12 +16,11 @@ import {
 } from 'react-native';
 import { theme } from '../styles/theme';
 import {
-  getDefaultHeight,
   getDefaultHeightUnit,
   validateHeight,
-  convertHeight,
   getHeightValidationMessage,
 } from '../../lib/smartDefaults';
+import { convertHeight } from '../utils/conversions';
 
 interface HeightScreenProps {
   height: string;
@@ -150,28 +149,24 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
 
   const handleUnitChange = (newUnit: 'cm' | 'ft') => {
     if (newUnit !== currentUnit && currentHeight) {
-      try {
-        const convertedHeight = convertHeight(currentHeight, currentUnit, newUnit);
-        setCurrentHeight(convertedHeight);
-        
-        // If switching to ft, parse the converted value for feetInput
+      const parsedHeight = Number(currentHeight);
+      if (!isNaN(parsedHeight)) {
+        const convertedHeight = convertHeight(parsedHeight, currentUnit, newUnit);
         if (newUnit === 'ft') {
-          const match = convertedHeight.match(/(\d+)'(\d+)"/);
-          if (match) {
-            const feet = match[1] || '';
-            const inches = match[2] || '';
-            setFeetInput(`${feet}${inches.padStart(1, '0')}`);
-          }
+          // Convert decimal feet to feet and inches string
+          const totalInches = Math.round(convertedHeight * 12);
+          const feet = Math.floor(totalInches / 12);
+          const inches = totalInches % 12;
+          setCurrentHeight(`${feet}'${inches}"`);
+          setFeetInput(`${feet}${inches.toString().padStart(2, '0')}`);
+        } else {
+          setCurrentHeight(convertedHeight.toString());
         }
-      } catch (error) {
-        // If conversion fails, reset to empty
+      } else {
         setCurrentHeight('');
-        if (newUnit === 'ft') {
-          setFeetInput('');
-        }
+        if (newUnit === 'ft') setFeetInput('');
       }
     } else if (newUnit === 'ft' && !currentHeight) {
-      // Reset to empty for feet
       setFeetInput('');
     }
     setCurrentUnit(newUnit);

@@ -1,11 +1,25 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const helmet = require('helmet');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
+const validator = require('validator');
 require('dotenv').config({ path: '../.env' });
 
 const app = express();
+
+// Enforce HTTPS in production
+app.use((req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && req.headers['x-forwarded-proto'] !== 'https') {
+    return res.redirect('https://' + req.headers.host + req.url);
+  }
+  next();
+});
+
+// Security headers
+app.use(helmet());
 
 // Middleware
 app.use(cors());
@@ -69,6 +83,14 @@ const userSchema = new mongoose.Schema({
   medications: [{
     type: String,
   }],
+  resetPasswordCode: {
+    type: String,
+    default: null,
+  },
+  resetPasswordExpires: {
+    type: Date,
+    default: null,
+  },
 }, {
   timestamps: true,
 });
@@ -93,73 +115,124 @@ const authenticateToken = (req, res, next) => {
   });
 };
 
+// Email transporter setup
+const transporter = nodemailer.createTransport({
+  service: process.env.EMAIL_SERVICE || 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+
 // Routes
 
-// Sign up
+// In-memory store for pending verifications
+const pendingVerifications = {};
+
+// Sign up with email verification (doesnt create user until its verified 
 app.post('/api/auth/signup', async (req, res) => {
   try {
-    const {
-      email,
-      password,
-      firstName,
-      lastName,
-      biologicalSex,
-      birthYear,
-      weight,
-      weightUnit,
-      height,
-      heightUnit,
-      medicalConditions,
-      medications,
-    } = req.body;
-
+    console.log('Signup endpoint hit', req.body);
+    const { email, password } = req.body;
+    // Input validation
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required' });
+    }
+    if (!validator.isEmail(email)) {
+      return res.status(400).json({ message: 'Invalid email format' });
+    }
+    if (!validator.isStrongPassword(password, { minLength: 8, minLowercase: 1, minUppercase: 1, minNumbers: 1, minSymbols: 1 })) {
+      return res.status(400).json({ message: 'Password is not strong enough' });
+    }
     // Check if user already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
+      console.log('Signup error: User already exists');
       return res.status(400).json({ message: 'User already exists with this email' });
     }
-
+    // Generate verification code
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCodeExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
     // Hash password
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-    // Create new user
-    const user = new User({
+    // Store pending verification
+    pendingVerifications[email] = {
       email,
       password: hashedPassword,
-      firstName,
-      lastName,
-      biologicalSex,
-      birthYear,
-      weight,
-      weightUnit,
-      height,
-      heightUnit,
-      medicalConditions,
-      medications,
+      verificationCode,
+      verificationCodeExpires,
+      createdAt: new Date(),
+    };
+    console.log('Sending verification email to', email, 'with code', verificationCode);
+    // Send verification email
+    await transporter.sendMail({
+      from: 'Aptamer Therapeutic <' + process.env.EMAIL_USER + '>',
+      to: email,
+      subject: 'Aptamer Therapeutic Email Verification Code',
+      text: `Your verification code is: ${verificationCode}\n\nThis code is valid for 15 minutes.`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; padding: 24px; background: #fafbfc;">
+          <h2 style="color: #2a7be4; text-align: center;">Aptamer Therapeutic</h2>
+          <p style="font-size: 16px; color: #222;">Thank you for signing up! Please use the verification code below to verify your email address:</p>
+          <div style="text-align: center; margin: 32px 0;">
+            <span style="display: inline-block; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #2a7be4; background: #eaf3fc; padding: 16px 32px; border-radius: 8px;">${verificationCode}</span>
+          </div>
+          <p style="font-size: 15px; color: #444;">This code is valid for <b>15 minutes</b>. For your security, do not share this code with anyone.</p>
+          <p style="font-size: 14px; color: #888;">If you did not sign up, you can safely ignore this email.</p>
+          <hr style="margin: 32px 0; border: none; border-top: 1px solid #eee;" />
+          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Aptamer Therapeutic</p>
+        </div>
+      `,
     });
-
-    await user.save();
-
-    // Generate JWT token
-    const token = jwt.sign(
-      { userId: user._id, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
-
-    // Return user data (without password)
-    const userData = user.toObject();
-    delete userData.password;
-
+    console.log('Verification email sent to', email);
+    // Audit log
+    console.log(`[AUDIT] Signup verification email sent to ${email} at ${new Date().toISOString()}`);
     res.status(201).json({
       success: true,
-      message: 'Account created successfully',
-      token,
-      user: userData,
+      message: 'Verification code sent to email. Please verify to complete signup.'
     });
   } catch (error) {
     console.error('Sign up error:', error);
+    res.status(500).json({ message: 'Internal server error', error: error.message });
+  }
+});
+
+// Verify email code for signup (create user after verification)
+app.post('/api/auth/verify-signup', async (req, res) => {
+  try {
+    const { email, code } = req.body;
+    const pending = pendingVerifications[email];
+    if (!pending) {
+      return res.status(400).json({ message: 'No pending verification for this email' });
+    }
+    if (
+      pending.verificationCode !== code ||
+      pending.verificationCodeExpires < new Date()
+    ) {
+      return res.status(400).json({ message: 'Invalid or expired verification code' });
+    }
+    // Create user with all required fields set to non-empty default values
+    const user = new User({
+      email: pending.email,
+      password: pending.password,
+      firstName: 'Unknown',
+      lastName: '',
+      biologicalSex: 'Unknown',
+      birthYear: '1900',
+      weight: '0',
+      weightUnit: 'kg',
+      height: '0',
+      heightUnit: 'cm',
+      medicalConditions: [],
+      medications: [],
+      isVerified: true,
+    });
+    await user.save();
+    delete pendingVerifications[email];
+    res.json({ success: true, message: 'Email verified. Signup complete.' });
+  } catch (error) {
+    console.error('Verify signup error:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
 });
@@ -271,9 +344,98 @@ app.put('/api/user/profile', authenticateToken, async (req, res) => {
   }
 });
 
+// Delete user account
+app.delete('/api/user/profile', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const user = await User.findByIdAndDelete(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.json({ success: true, message: 'Account deleted successfully' });
+  } catch (error) {
+    console.error('Delete account error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
+// Request password reset
+app.post('/api/auth/request-password-reset', async (req, res) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ message: 'No user found with that email' });
+    }
+    // Generate 6-digit code
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+    user.resetPasswordCode = code;
+    user.resetPasswordExpires = expires;
+    await user.save();
+    // Send email
+    await transporter.sendMail({
+      from: 'Aptamer Therapeutic <' + process.env.EMAIL_USER + '>',
+      to: user.email,
+      subject: 'Aptamer Therapeutic Password Reset Code',
+      text: `Your password reset code is: ${code}\n\nThis code is valid for 5 minutes. If you did not request a password reset, please ignore this email.`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; padding: 24px; background: #fafbfc;">
+          <h2 style="color: #2a7be4; text-align: center;">Aptamer Therapeutic</h2>
+          <p style="font-size: 16px; color: #222;">We received a request to reset your password. Please use the verification code below to reset your password:</p>
+          <div style="text-align: center; margin: 32px 0;">
+            <span style="display: inline-block; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #2a7be4; background: #eaf3fc; padding: 16px 32px; border-radius: 8px;">${code}</span>
+          </div>
+          <p style="font-size: 15px; color: #444;">This code is valid for <b>5 minutes</b>. For your security, do not share this code with anyone.</p>
+          <p style="font-size: 14px; color: #888;">If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.</p>
+          <hr style="margin: 32px 0; border: none; border-top: 1px solid #eee;" />
+          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Aptamer Therapeutic</p>
+        </div>
+      `,
+    });
+    res.json({ success: true, message: 'Password reset code sent to email' });
+  } catch (error) {
+    console.error('Request password reset error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
+// Reset password
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { email, code, newPassword } = req.body;
+    const user = await User.findOne({ email });
+    if (!user || !user.resetPasswordCode || !user.resetPasswordExpires) {
+      return res.status(400).json({ message: 'Invalid or expired code' });
+    }
+    if (
+      user.resetPasswordCode !== code ||
+      user.resetPasswordExpires < new Date()
+    ) {
+      return res.status(400).json({ message: 'Invalid or expired code' });
+    }
+    // Hash new password
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+    user.password = hashedPassword;
+    user.resetPasswordCode = null;
+    user.resetPasswordExpires = null;
+    await user.save();
+    res.json({ success: true, message: 'Password reset successful' });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Aptamer API is running' });
+});
+
+// Root route for friendly message
+app.get('/', (req, res) => {
+  res.send('Aptamer Therapeutic API is running.');
 });
 
 const PORT = process.env.PORT || 3001;
@@ -285,6 +447,140 @@ app.listen(PORT, () => {
 // Handle MongoDB connection events
 mongoose.connection.on('connected', () => {
   console.log('Connected to MongoDB');
+});
+
+// Gemini AI Dosage Calculation Endpoint
+app.post('/api/calculate-dosage', async (req, res) => {
+  try {
+    const { assessmentData, userProfile } = req.body;
+    
+    // Initialize Gemini AI (using fetch to avoid adding dependencies)
+    const geminiApiKey = process.env.GEMINI_API_KEY;
+    if (!geminiApiKey) {
+      return res.status(500).json({ error: 'Gemini API key not configured' });
+    }
+
+    // Construct the prompt for Gemini
+    const prompt = `You are a medical AI assistant specializing in medication dosage recommendations. Based on the following patient data, provide a precise medication dosage recommendation with detailed reasoning and sources.
+
+PATIENT PROFILE:
+- Name: ${userProfile.firstName} ${userProfile.lastName}
+- Age: ${new Date().getFullYear() - parseInt(userProfile.birthYear)} years old
+- Sex: ${userProfile.biologicalSex}
+- Weight: ${userProfile.weight} ${userProfile.weightUnit}
+- Height: ${userProfile.height} ${userProfile.heightUnit}
+- Medical Conditions: ${userProfile.medicalConditions?.join(', ') || 'None reported'}
+- Current Medications: ${userProfile.medications?.join(', ') || 'None reported'}
+
+TODAY'S ASSESSMENT:
+- Requested Medication: ${assessmentData.selectedMedication}
+- Has Valid Prescription: ${assessmentData.hasValidPrescription || 'Not specified'}
+- Prescribed Dosage: ${assessmentData.prescribedDosage || 'Not specified'}
+- Previously Taken This/Similar Medication: ${assessmentData.previouslyTakenMedication || 'Not specified'}
+- Previous Medication Name: ${assessmentData.previousMedicationName || 'Not specified'}
+- Side Effects Experienced: ${assessmentData.sideEffectsExperienced || 'Not specified'}
+- Side Effects Details: ${assessmentData.sideEffectsDetails || 'Not specified'}
+- Mood: ${assessmentData.mood}
+- Recent Medication Use (24hrs): ${assessmentData.recentMedication}
+- Specific Recent Medications: ${assessmentData.specificMedications?.join(', ') || 'None'}
+- Last Meal: ${assessmentData.lastEating}
+- Activity Level: ${assessmentData.activityLevel}
+- Sleep Quality: ${assessmentData.sleepQuality}
+- Current Symptoms: ${assessmentData.symptoms?.join(', ') || 'None'}
+- Additional Information: ${assessmentData.additionalInformation || 'None provided'}
+
+Please provide a JSON response with the following structure:
+{
+  "recommendedDose": "X.X - Y.Y mg",
+  "lowRange": "X.X",
+  "highRange": "Y.Y",
+  "reasoning": "Detailed explanation of how you calculated this dosage based on the patient's specific factors",
+  "considerations": ["List of key factors that influenced the recommendation"],
+  "sources": ["List of medical literature or guidelines referenced"],
+  "date": "${new Date().toISOString().split('T')[0]}"
+}
+
+IMPORTANT: Base your recommendation on established medical guidelines, consider drug interactions, contraindications, and individual patient factors. Be conservative and emphasize the need for healthcare provider consultation.`;
+
+    // Call Gemini API
+    const geminiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: prompt
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          topK: 1,
+          topP: 1,
+          maxOutputTokens: 2048,
+        },
+        safetySettings: [
+          {
+            category: "HARM_CATEGORY_HARASSMENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_HATE_SPEECH",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          }
+        ]
+      })
+    });
+
+    if (!geminiResponse.ok) {
+      console.error('Gemini API error:', await geminiResponse.text());
+      return res.status(500).json({ error: 'Failed to get AI recommendation' });
+    }
+
+    const geminiData = await geminiResponse.json();
+    const aiResponse = geminiData.candidates[0]?.content?.parts[0]?.text;
+    
+    if (!aiResponse) {
+      return res.status(500).json({ error: 'No response from AI' });
+    }
+
+    // Parse the JSON response from Gemini
+    let dosageResult;
+    try {
+      // Extract JSON from the response (in case there's additional text)
+      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : aiResponse;
+      dosageResult = JSON.parse(jsonString);
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', parseError);
+      // Fallback response if parsing fails
+      dosageResult = {
+        recommendedDose: "Please consult healthcare provider",
+        lowRange: "N/A",
+        highRange: "N/A",
+        reasoning: "Unable to calculate dosage. Please consult with your healthcare provider for personalized medication advice.",
+        considerations: ["Individual assessment required", "Multiple factors to consider"],
+        sources: ["Consult your healthcare provider"],
+        date: new Date().toISOString().split('T')[0]
+      };
+    }
+
+    console.log('Dosage calculation completed for:', userProfile.email || 'unknown user');
+    res.json(dosageResult);
+
+  } catch (error) {
+    console.error('Dosage calculation error:', error);
+    res.status(500).json({ error: 'Internal server error during dosage calculation' });
+  }
 });
 
 mongoose.connection.on('error', (err) => {

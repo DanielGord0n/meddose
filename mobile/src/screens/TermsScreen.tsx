@@ -38,8 +38,10 @@ export const TermsScreen: React.FC<TermsScreenProps> = ({
 
       <ScrollView 
         style={styles.content}
+        contentContainerStyle={{ paddingBottom: 40 }}
         onScroll={handleScroll}
-        scrollEventThrottle={400}
+        scrollEventThrottle={32}
+        keyboardShouldPersistTaps="handled"
       >
         <Text style={styles.sectionTitle}>Aptamer Therapeutic Platform - Terms of Service</Text>
         
@@ -177,6 +179,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderTopWidth: 1,
     borderTopColor: '#e9ecef',
+    flexShrink: 0,
   },
   checkboxContainer: {
     flexDirection: 'row',
@@ -215,11 +218,12 @@ const styles = StyleSheet.create({
   declineButton: {
     flex: 1,
     backgroundColor: '#f7fafc',
-    paddingVertical: 14,
-    borderRadius: 8,
+    paddingVertical: 18,
+    borderRadius: 10,
     marginRight: 10,
     borderWidth: 1,
     borderColor: '#e2e8f0',
+    minWidth: 100,
   },
   declineButtonText: {
     fontSize: 16,
@@ -230,9 +234,10 @@ const styles = StyleSheet.create({
   acceptButton: {
     flex: 2,
     backgroundColor: '#3ba99c',
-    paddingVertical: 14,
-    borderRadius: 8,
+    paddingVertical: 18,
+    borderRadius: 10,
     marginLeft: 10,
+    minWidth: 140,
   },
   acceptButtonDisabled: {
     backgroundColor: '#a0aec0',

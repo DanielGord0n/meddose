@@ -11,6 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import { theme } from '../styles/theme';
+import { storage } from '../utils/storage';
+import { authAPI } from '../utils/auth';
 
 interface ProfileScreenProps {
   userName: string;
@@ -44,18 +46,33 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onLogout,
 }) => {
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [modalContent, setModalContent] = useState<'terms' | 'privacy' | null>(null);
 
   // Debug logging
   console.log('ProfileScreen - userMedications:', userMedications);
   console.log('ProfileScreen - userMedicalConditions:', userMedicalConditions);
 
-  const handleDeleteData = () => {
+  const handleDeleteData = async () => {
     Alert.alert(
       'Delete My Data',
       'Are you sure you want to delete all your data? This action cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => console.log('Delete data') },
+        { text: 'Delete', style: 'destructive', onPress: async () => {
+            try {
+              const token = await storage.getToken();
+              if (!token) throw new Error('No token found');
+              const result = await authAPI.deleteAccount(token);
+              if (!result.success) throw new Error(result.message || 'Delete failed');
+              await storage.clearAll();
+              Alert.alert('Account Deleted', 'Your account and all data have been deleted.');
+              onLogout();
+            } catch (error: any) {
+              Alert.alert('Delete Failed', error.message || 'Could not delete account.');
+              console.error('Delete account error:', error);
+            }
+          }
+        },
       ]
     );
   };
@@ -188,20 +205,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Support</Text>
 
-            <TouchableOpacity style={styles.settingItem} onPress={() => setShowSupportModal(true)}>
+            <TouchableOpacity style={styles.settingItem} onPress={() => { setShowSupportModal(true); setModalContent('terms'); }}>
               <Image
                 source={require('../../assets/images/chevron-left-2-2-1.png')}
                 style={styles.settingIcon}
               />
-              <Text style={styles.settingText}>Terms of conditions</Text>
+              <Text style={styles.settingText}>Terms of Service</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingItem} onPress={() => setShowSupportModal(true)}>
+            <TouchableOpacity style={styles.settingItem} onPress={() => { setShowSupportModal(true); setModalContent('privacy'); }}>
               <Image
                 source={require('../../assets/images/chevron-left-2-2-1.png')}
                 style={styles.settingIcon}
               />
-              <Text style={styles.settingText}>Privacy policy</Text>
+              <Text style={styles.settingText}>Privacy Policy</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -255,11 +272,82 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           activeOpacity={1}
         >
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Support</Text>
-            <Text style={styles.modalText}>
-              For terms of service and privacy policy information, please visit our website 
-              or contact our support team.
+            <Text style={styles.modalTitle}>
+              {modalContent === 'terms' ? 'Terms of Service' : modalContent === 'privacy' ? 'Privacy Policy' : 'Support'}
             </Text>
+            <ScrollView style={{ maxHeight: '80%', minHeight: 200, paddingHorizontal: 4 }} contentContainerStyle={{ paddingBottom: 20 }}>
+              {modalContent === 'terms' && (
+                <Text style={styles.modalText}>
+Aptamer Therapeutic Platform - Terms of Service
+
+Last updated: December 2024
+
+1. Acceptance of Terms
+By accessing and using the Aptamer Therapeutic Platform ("Service"), you accept and agree to be bound by the terms and provision of this agreement.
+
+2. Medical Disclaimer
+This application is for informational purposes only and is not intended to replace professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.
+
+3. Data Collection and Privacy
+We collect health information you provide to deliver personalized dosage recommendations. All data is encrypted and stored securely. We do not share your personal health information with third parties without your explicit consent, except as required by law.
+
+4. AI-Powered Recommendations
+Our platform uses artificial intelligence to provide dosage recommendations. These recommendations are based on the information you provide and should not be considered as medical prescriptions. Always consult with your healthcare provider before making any changes to your medication regimen.
+
+5. User Responsibilities
+You are responsible for providing accurate and complete information. You must not use this service if you are under 13 years of age. You agree to use the service only for lawful purposes and in accordance with these terms.
+
+6. Limitation of Liability
+The service is provided "as is" without warranties of any kind. We shall not be liable for any damages arising from the use of this service, including but not limited to medical complications, adverse reactions, or treatment delays.
+
+7. Changes to Terms
+We reserve the right to modify these terms at any time. Continued use of the service after changes constitutes acceptance of the new terms.
+
+8. Contact Information
+For questions about these terms, please contact us at support@aptamer-therapeutic.com
+                </Text>
+              )}
+              {modalContent === 'privacy' && (
+                <Text style={styles.modalText}>
+Privacy Policy
+
+Last updated: December 2024
+
+1. Introduction
+Aptamer Therapeutic is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and health information when you use our medical dosage app.
+
+2. Information We Collect
+We collect information you provide directly, such as your name, email, biological sex, age, weight, height, medical conditions, and medications. We may also collect usage data and device information for analytics and security.
+
+3. Use of Information
+We use your information to provide personalized dosage recommendations, improve our services, and communicate with you. We do not use your health data for marketing purposes.
+
+4. Data Sharing and Disclosure
+We do not share your personal or health information with third parties except:
+- With your explicit consent
+- As required by law or to comply with legal obligations
+- To protect the rights, property, or safety of our users or the public
+
+5. Data Security
+We use industry-standard encryption and security measures to protect your data. Access to your information is restricted to authorized personnel only.
+
+6. Data Retention
+We retain your information only as long as necessary to provide our services or as required by law. You may request deletion of your data at any time.
+
+7. Your Rights
+You have the right to access, update, or delete your personal information. Contact us at support@aptamer-therapeutic.com for any privacy-related requests.
+
+8. Children's Privacy
+Our app is not intended for children under 13. We do not knowingly collect information from children under 13.
+
+9. Changes to This Policy
+We may update this Privacy Policy from time to time. We will notify you of any significant changes.
+
+10. Contact Us
+If you have questions about this Privacy Policy, contact us at support@aptamer-therapeutic.com
+                </Text>
+              )}
+            </ScrollView>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -445,10 +533,13 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: '#6b6b6b',
-    borderRadius: 12,
-    padding: 20,
-    maxWidth: '90%',
-    minWidth: '80%',
+    borderRadius: 32,
+    padding: 22,
+    maxWidth: 380,
+    width: '90%',
+    maxHeight: 480,
+    minWidth: 0,
+    alignItems: 'center',
   },
   modalTitle: {
     color: '#ffffff',

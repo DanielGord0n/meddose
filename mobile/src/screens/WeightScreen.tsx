@@ -16,12 +16,11 @@ import {
 } from 'react-native';
 import { theme } from '../styles/theme';
 import {
-  getDefaultWeight,
   getDefaultWeightUnit,
   validateWeight,
-  convertWeight,
   getWeightValidationMessage,
 } from '../../lib/smartDefaults';
+import { convertWeight } from '../utils/conversions';
 
 interface WeightScreenProps {
   weight: string;
@@ -70,8 +69,13 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
 
   const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
     if (newUnit !== currentUnit && currentWeight) {
-      const convertedWeight = convertWeight(currentWeight, currentUnit, newUnit);
-      setCurrentWeight(convertedWeight);
+      const parsedWeight = Number(currentWeight);
+      if (!isNaN(parsedWeight)) {
+        const convertedWeight = convertWeight(parsedWeight, currentUnit, newUnit);
+        setCurrentWeight(convertedWeight.toFixed(2));
+      } else {
+        setCurrentWeight('');
+      }
     }
     setCurrentUnit(newUnit);
   };

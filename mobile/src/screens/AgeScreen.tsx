@@ -31,13 +31,15 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   onBack,
 }) => {
   const years = generateBirthYears();
-  const [selectedYear, setSelectedYear] = useState(value || getDefaultBirthYear());
+  const [selectedYear, setSelectedYear] = useState((value || getDefaultBirthYear()).toString());
   const [showInfoModal, setShowInfoModal] = useState(false);
+  const [hasSelectedYear, setHasSelectedYear] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   const isAutoScrolling = useRef(false);
   const userInteracted = useRef(false);
   const scrollY = useRef(new Animated.Value(0)).current;
+  const candidateYearRef = useRef(selectedYear);
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -80,15 +82,13 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
             y: Math.max(0, scrollPosition),
             animated: true,
           });
-          
           // Update the scroll animated value to match
           scrollY.setValue(scrollPosition);
-          
           // Reset auto-scrolling flag after animation completes
           setTimeout(() => {
             isAutoScrolling.current = false;
-          }, 500);
-        }, 150);
+          }, 200);
+        }, 0);
       }
     }
   }, [selectedYear, years]);
@@ -102,44 +102,31 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
     };
   }, []);
 
+  // Only track candidate year in scroll, do not set state
   const handleScroll = (event: any) => {
-    // Only respond to user-initiated scrolls, not programmatic ones
-    if (isAutoScrolling.current) {
-      return;
-    }
-
+    if (isAutoScrolling.current) return;
     userInteracted.current = true;
     const { contentOffset } = event.nativeEvent;
-    
-    // Calculate which item's center is closest to the picker center
-    // With our padding structure, the center item corresponds to scroll position / ITEM_HEIGHT
     const centerIndex = Math.round(contentOffset.y / ITEM_HEIGHT);
     const clampedIndex = Math.max(0, Math.min(years.length - 1, centerIndex));
-    
-    // Clear existing timeout
-    if (scrollTimeout.current) {
-      clearTimeout(scrollTimeout.current);
+    const yearStr = years[clampedIndex].toString();
+    candidateYearRef.current = yearStr;
+    if (yearStr !== selectedYear) {
+      setSelectedYear(yearStr);
+      setHasSelectedYear(true);
     }
-    
-    // Set a small delay to avoid rapid updates during scrolling
-    scrollTimeout.current = setTimeout(() => {
-      const newYear = years[clampedIndex];
-      if (newYear && newYear !== selectedYear) {
-        setSelectedYear(newYear);
-      }
-    }, 100);
   };
 
   const handleScrollBeginDrag = () => {
     userInteracted.current = true;
   };
 
-  const handleYearTap = (year: string) => {
+  const handleYearTap = (year: string | number) => {
     userInteracted.current = true;
-    setSelectedYear(year);
-    
+    setSelectedYear(year.toString());
+    setHasSelectedYear(true);
     // Scroll to center the tapped year
-    const yearIndex = years.indexOf(year);
+    const yearIndex = years.indexOf(year.toString());
     if (yearIndex >= 0 && scrollViewRef.current) {
       const scrollPosition = yearIndex * ITEM_HEIGHT;
       scrollViewRef.current.scrollTo({
@@ -151,16 +138,14 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   };
 
   const handleMomentumScrollEnd = (event: any) => {
-    // Ensure final selection is accurate when scrolling stops
     if (!isAutoScrolling.current) {
       const { contentOffset } = event.nativeEvent;
-      // Calculate which item's center is closest to the picker center
       const centerIndex = Math.round(contentOffset.y / ITEM_HEIGHT);
       const clampedIndex = Math.max(0, Math.min(years.length - 1, centerIndex));
-      const finalYear = years[clampedIndex];
-      
+      const finalYear = years[clampedIndex].toString();
       if (finalYear && finalYear !== selectedYear) {
         setSelectedYear(finalYear);
+        setHasSelectedYear(true);
       }
     }
   };
@@ -179,7 +164,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
           useNativeDriver: true,
         }),
       ]).start(() => {
-        onNext(selectedYear);
+        onNext(selectedYear.toString());
       });
     }
   };
@@ -371,36 +356,39 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
         </View>
 
         {/* Continue Button */}
-        <Animated.View
-          style={[
-            styles.buttonContainer,
-            {
-              transform: [{ scale: buttonScaleAnim }],
-            },
-          ]}
-        >
-          <TouchableOpacity
+        {hasSelectedYear && (
+          <Animated.View
             style={[
-              styles.continueButton,
-              !isValid && styles.continueButtonDisabled,
+              styles.buttonContainer,
+              {
+                transform: [{ scale: buttonScaleAnim }],
+                opacity: fadeAnim,
+              },
             ]}
-            onPress={handleNext}
-            disabled={!isValid}
-            activeOpacity={0.8}
           >
-            <Text
+            <TouchableOpacity
               style={[
-                styles.continueButtonText,
-                !isValid && styles.continueButtonTextDisabled,
+                styles.continueButton,
+                !isValid && styles.continueButtonDisabled,
               ]}
+              onPress={handleNext}
+              disabled={!isValid}
+              activeOpacity={0.8}
             >
-              Continue
-            </Text>
-            <View style={styles.buttonArrow}>
-              <Text style={styles.buttonArrowText}>→</Text>
-            </View>
-          </TouchableOpacity>
-        </Animated.View>
+              <Text
+                style={[
+                  styles.continueButtonText,
+                  !isValid && styles.continueButtonTextDisabled,
+                ]}
+              >
+                Continue
+              </Text>
+              <View style={styles.buttonArrow}>
+                <Text style={styles.buttonArrowText}>→</Text>
+              </View>
+            </TouchableOpacity>
+          </Animated.View>
+        )}
       </Animated.View>
 
       {/* Info Modal */}
