@@ -14,6 +14,14 @@ import { theme } from '../styles/theme';
 
 interface DashboardScreenProps {
   userName: string;
+  userStats?: {
+    daysTracked: number;
+    lastDose?: {
+      amount: string;
+      medication: string;
+      date: string;
+    };
+  };
   onStartAssessment: () => void;
   onHistory: () => void;
   onConnect: () => void;
@@ -24,6 +32,7 @@ const { width } = Dimensions.get('window');
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   userName,
+  userStats,
   onStartAssessment,
   onHistory,
   onConnect,
@@ -96,18 +105,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             {/* Quick Stats Card */}
             <View style={styles.statsCard}>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>7</Text>
+              <Text style={styles.statNumber}>{userStats?.daysTracked || 0}</Text>
               <Text style={styles.statLabel}>Days tracked</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>95%</Text>
-              <Text style={styles.statLabel}>Adherence</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statNumber}>2.5mg</Text>
-              <Text style={styles.statLabel}>Last dose</Text>
+              <Text style={styles.statNumber}>
+                {userStats?.lastDose?.amount || 'N/A'}
+              </Text>
+              <Text style={styles.statLabel}>
+                {userStats?.lastDose?.medication 
+                  ? `Last dose (${userStats.lastDose.medication})`
+                  : 'Last dose'
+                }
+              </Text>
             </View>
           </View>
 
@@ -130,24 +141,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             </View>
           </TouchableOpacity>
 
-          {/* Recent Activity */}
-          <View style={styles.recentActivityContainer}>
-            <Text style={styles.recentActivityTitle}>Recent Activity</Text>
-            <View style={styles.activityItem}>
-              <View style={styles.activityDot} />
-              <View style={styles.activityContent}>
-                <Text style={styles.activityText}>Completed daily assessment</Text>
-                <Text style={styles.activityTime}>2 hours ago</Text>
-              </View>
-            </View>
-            <View style={styles.activityItem}>
-              <View style={[styles.activityDot, styles.activityDotSecondary]} />
-              <View style={styles.activityContent}>
-                <Text style={styles.activityText}>Dosage recommendation updated</Text>
-                <Text style={styles.activityTime}>Yesterday</Text>
-              </View>
-            </View>
-          </View>
         </Animated.View>
       </ScrollView>
 
@@ -316,43 +309,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     color: theme.colors.text.inverse,
     fontWeight: '600',
-  },
-  recentActivityContainer: {
-    marginBottom: theme.spacing[6],
-  },
-  recentActivityTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: '700',
-    color: theme.colors.text.primary,
-    marginBottom: theme.spacing[4],
-  },
-  activityItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: theme.spacing[4],
-  },
-  activityDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.primary,
-    marginRight: theme.spacing[3],
-  },
-  activityDotSecondary: {
-    backgroundColor: theme.colors.gray[400],
-  },
-  activityContent: {
-    flex: 1,
-  },
-  activityText: {
-    fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.primary,
-    fontWeight: '500',
-    marginBottom: theme.spacing['0.5'],
-  },
-  activityTime: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.tertiary,
   },
   bottomNavigation: {
     flexDirection: 'row',

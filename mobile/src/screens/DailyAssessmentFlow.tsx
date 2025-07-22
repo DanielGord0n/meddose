@@ -299,9 +299,13 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       case 'results':
         return (
           <ResultsStep
-            dosageResult={dosageResult}
+            dosageResult={{
+              ...dosageResult,
+              userProfile: userProfile,
+              assessmentData: assessmentData,
+            }}
             onSaveToHistory={() => {
-              onComplete(dosageResult);
+              onComplete({ ...dosageResult, assessmentData, userProfile });
             }}
             onStartOver={() => {
               setCurrentStep(0);

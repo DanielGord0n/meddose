@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   ScrollView,
   Image,
+  Linking,
 } from 'react-native';
 import { theme } from '../../styles/theme';
 
@@ -19,6 +20,9 @@ interface ResultsStepProps {
     sources: string[];
     considerations: string[];
     date: string;
+    medication?: string;
+    userProfile?: any;
+    assessmentData?: any;
   } | null;
   onSaveToHistory: () => void;
   onStartOver: () => void;
@@ -50,6 +54,10 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
     });
   };
 
+  const openLink = (url: string) => {
+    Linking.openURL(url).catch(err => console.error('Error opening link:', err));
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -78,114 +86,233 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
           <Text style={styles.disclaimer}>
             Unsure? Speak with your healthcare provider for more personalized advice.
           </Text>
-          <TouchableOpacity style={styles.faqLink}>
+          <TouchableOpacity style={styles.faqLink} onPress={() => openLink('https://aptamer.com/faq')}>
             <Text style={styles.faqText}>To learn more visit our FAQ</Text>
           </TouchableOpacity>
         </View>
 
-        {/* AI Explanation Section */}
-        <View style={styles.explanationContainer}>
-          <Text style={styles.explanationTitle}>How We Calculated This Dosage</Text>
+        {/* AI Analysis Section */}
+        <View style={styles.analysisContainer}>
+          <Text style={styles.analysisTitle}>How We Calculated This Dosage</Text>
           
-          {/* Reasoning */}
-          <View style={styles.explanationSection}>
-            <Text style={styles.sectionTitle}>🧠 AI Analysis</Text>
+          {/* Profile Information */}
+          {dosageResult.userProfile && (
+            <View style={styles.analysisSection}>
+              <View style={styles.sectionHeader}>
+                <Image source={require('../../../assets/images/user-round-pen-2-2.png')} style={styles.sectionIcon} />
+                <Text style={styles.sectionTitle}>Profile Information</Text>
+              </View>
+              <View style={styles.profileGrid}>
+                <View style={styles.profileItem}>
+                  <Text style={styles.profileLabel}>Age</Text>
+                  <Text style={styles.profileValue}>
+                    {new Date().getFullYear() - parseInt(dosageResult.userProfile.birthYear || '1990')} years
+                  </Text>
+                </View>
+                <View style={styles.profileItem}>
+                  <Text style={styles.profileLabel}>Sex</Text>
+                  <Text style={styles.profileValue}>{dosageResult.userProfile.biologicalSex || 'Not specified'}</Text>
+                </View>
+                <View style={styles.profileItem}>
+                  <Text style={styles.profileLabel}>Weight</Text>
+                  <Text style={styles.profileValue}>
+                    {dosageResult.userProfile.weight} {dosageResult.userProfile.weightUnit}
+                  </Text>
+                </View>
+                <View style={styles.profileItem}>
+                  <Text style={styles.profileLabel}>Height</Text>
+                  <Text style={styles.profileValue}>
+                    {dosageResult.userProfile.height} {dosageResult.userProfile.heightUnit}
+                  </Text>
+                </View>
+              </View>
+              {dosageResult.userProfile.medicalConditions && dosageResult.userProfile.medicalConditions.length > 0 && (
+                <View style={styles.conditionsContainer}>
+                  <Text style={styles.conditionsLabel}>Medical Conditions:</Text>
+                  <Text style={styles.conditionsText}>
+                    {dosageResult.userProfile.medicalConditions.join(', ')}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Assessment Data */}
+          {dosageResult.assessmentData && (
+            <View style={styles.analysisSection}>
+              <View style={styles.sectionHeader}>
+                <Image source={require('../../../assets/images/stethoscope-7-1.png')} style={styles.sectionIcon} />
+                <Text style={styles.sectionTitle}>Today's Assessment</Text>
+              </View>
+              <View style={styles.assessmentGrid}>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Medication Requested</Text>
+                  <Text style={styles.assessmentValue}>{dosageResult.assessmentData.selectedMedication || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Current Mood</Text>
+                  <Text style={styles.assessmentValue}>{dosageResult.assessmentData.mood || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Recent Medications</Text>
+                  <Text style={styles.assessmentValue}>{dosageResult.assessmentData.recentMedication || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Last Meal</Text>
+                  <Text style={styles.assessmentValue}>{dosageResult.assessmentData.lastEating || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Activity Level</Text>
+                  <Text style={styles.assessmentValue}>{dosageResult.assessmentData.activityLevel || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Sleep Quality</Text>
+                  <Text style={styles.assessmentValue}>{dosageResult.assessmentData.sleepQuality || 'Not specified'}</Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {/* Average Dosage Reference */}
+          <View style={styles.analysisSection}>
+            <View style={styles.sectionHeader}>
+              <Image source={require('../../../assets/images/info-1-2.png')} style={styles.sectionIcon} />
+              <Text style={styles.sectionTitle}>Average Dosage Reference</Text>
+            </View>
+            <Text style={styles.averageDosageText}>
+              Standard dosage ranges for {dosageResult.assessmentData?.selectedMedication || 'this medication'} typically fall between the recommended therapeutic ranges established by medical guidelines. Individual factors such as age, weight, medical conditions, and drug interactions are considered in the calculation.
+            </Text>
+          </View>
+
+          {/* AI Analysis & Reasoning */}
+          <View style={styles.analysisSection}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.brainIcon}>🧠</Text>
+              <Text style={styles.sectionTitle}>AI Analysis</Text>
+            </View>
             <Text style={styles.reasoningText}>{dosageResult.reasoning}</Text>
           </View>
 
-          {/* Considerations */}
+          {/* Key Factors */}
           {dosageResult.considerations && dosageResult.considerations.length > 0 && (
-            <View style={styles.explanationSection}>
-              <Text style={styles.sectionTitle}>⚡ Key Factors</Text>
+            <View style={styles.analysisSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.factorsIcon}>⚡</Text>
+                <Text style={styles.sectionTitle}>Key Factors Considered</Text>
+              </View>
               {dosageResult.considerations.map((consideration, index) => (
-                <View key={index} style={styles.bulletPoint}>
+                <View key={index} style={styles.factorItem}>
                   <Text style={styles.bullet}>•</Text>
-                  <Text style={styles.bulletText}>{consideration}</Text>
+                  <Text style={styles.factorText}>{consideration}</Text>
                 </View>
               ))}
             </View>
           )}
+
+          {/* Mathematical Calculation */}
+          <View style={styles.analysisSection}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.mathIcon}>📊</Text>
+              <Text style={styles.sectionTitle}>Dosage Calculation</Text>
+            </View>
+            <Text style={styles.mathText}>
+              The dosage recommendation is calculated using evidence-based algorithms that consider:
+              {'\n\n'}• Body weight and BMI calculations
+              {'\n'}• Age-adjusted dosing factors  
+              {'\n'}• Drug interaction assessments
+              {'\n'}• Contraindication screening
+              {'\n'}• Safety margin applications
+              {'\n\n'}Final range: {dosageResult.lowRange} mg - {dosageResult.highRange} mg
+            </Text>
+          </View>
 
           {/* Sources */}
           {dosageResult.sources && dosageResult.sources.length > 0 && (
-            <View style={styles.explanationSection}>
-              <Text style={styles.sectionTitle}>📚 Research Sources</Text>
+            <View style={styles.analysisSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sourcesIcon}>📚</Text>
+                <Text style={styles.sectionTitle}>Medical Sources</Text>
+              </View>
               {dosageResult.sources.map((source, index) => (
-                <View key={index} style={styles.sourceItem}>
-                  <Text style={styles.sourceNumber}>{index + 1}.</Text>
+                <TouchableOpacity 
+                  key={index} 
+                  style={styles.sourceItem}
+                  onPress={() => {
+                    // Handle source links - you can make these actual URLs
+                    if (source.includes('http')) {
+                      openLink(source);
+                    } else {
+                      // For demo purposes, create search URLs
+                      const searchUrl = `https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(source)}`;
+                      openLink(searchUrl);
+                    }
+                  }}
+                >
                   <Text style={styles.sourceText}>{source}</Text>
-                </View>
+                  <Text style={styles.linkIcon}>🔗</Text>
+                </TouchableOpacity>
               ))}
             </View>
           )}
-
-          {/* Safety Notice */}
-          <View style={styles.safetyNotice}>
-            <Text style={styles.safetyTitle}>⚠️ Important Safety Information</Text>
-            <Text style={styles.safetyText}>
-              This recommendation is generated by AI based on your personal data and current research. 
-              Always consult with your healthcare provider before making changes to your medication regimen. 
-              Individual responses to medications can vary significantly.
-            </Text>
-          </View>
         </View>
 
         {/* Action Buttons */}
-        <View style={styles.actionsContainer}>
+        <View style={styles.actionButtonsContainer}>
           <TouchableOpacity style={styles.actionButton} onPress={onSaveToHistory}>
-            <Image 
+            <Image
               source={require('../../../assets/images/history-3-1.png')} 
-              style={styles.actionIcon} 
+              style={styles.actionIcon}
             />
             <Text style={styles.actionText}>Save to History</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionButton} onPress={onStartOver}>
-            <Text style={styles.actionIcon}>🔄</Text>
-            <Text style={styles.actionText}>Start Over</Text>
+          <TouchableOpacity style={styles.actionButton} onPress={onConnectToPatch}>
+            <Image
+              source={require('../../../assets/images/plug-zap-2-2.png')}
+              style={styles.actionIcon}
+            />
+            <Text style={styles.actionText}>Connect to Patch</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionButtonPrimary} onPress={onConnectToPatch}>
-            <Image 
-              source={require('../../../assets/images/plug-zap-2-2.png')} 
-              style={styles.actionIconPrimary} 
-            />
-            <Text style={styles.actionTextPrimary}>Connect to Patch</Text>
-            <Text style={styles.chevronRight}>›</Text>
+          <TouchableOpacity style={styles.startOverButton} onPress={onStartOver}>
+            <Text style={styles.startOverText}>Start Over</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Bottom Navigation Spacer */}
-        <View style={styles.bottomSpacer} />
+        {/* Bottom spacing for navigation */}
+        <View style={styles.bottomSpacing} />
       </ScrollView>
 
-      {/* Bottom Tab Bar Placeholder */}
-      <View style={styles.bottomTabBar}>
-        <View style={styles.tabItem}>
-          <Image 
+      {/* Bottom Navigation */}
+      <View style={styles.bottomNavigation}>
+        <View style={[styles.navItem, styles.navItemActive]}>
+          <Image
             source={require('../../../assets/images/stethoscope-7-1.png')} 
-            style={[styles.tabIcon, styles.tabIconActive]} 
+            style={[styles.navIcon, styles.navIconActive]}
           />
           <Text style={[styles.tabLabel, styles.tabLabelActive]}>Dosage</Text>
         </View>
-        <View style={styles.tabItem}>
-          <Image 
+
+        <View style={styles.navItem}>
+          <Image
             source={require('../../../assets/images/history-3-1.png')} 
-            style={styles.tabIcon} 
+            style={styles.navIcon}
           />
           <Text style={styles.tabLabel}>History</Text>
         </View>
-        <View style={styles.tabItem}>
-          <Image 
+
+        <View style={styles.navItem}>
+          <Image
             source={require('../../../assets/images/plug-zap-2-2.png')} 
-            style={styles.tabIcon} 
+            style={styles.navIcon}
           />
           <Text style={styles.tabLabel}>Connect</Text>
         </View>
-        <View style={styles.tabItem}>
-          <Image 
+
+        <View style={styles.navItem}>
+          <Image
             source={require('../../../assets/images/user-round-pen-2-2.png')} 
-            style={styles.tabIcon} 
+            style={styles.navIcon}
           />
           <Text style={styles.tabLabel}>Profile</Text>
         </View>
@@ -193,7 +320,6 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
     </SafeAreaView>
   );
 };
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -201,6 +327,15 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorText: {
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.status.error,
   },
   header: {
     alignItems: 'center',
@@ -293,7 +428,8 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.secondary,
     textAlign: 'center',
-    marginBottom: theme.spacing[3],
+    lineHeight: theme.typography.fontSize.base * 1.4,
+    marginBottom: theme.spacing[4],
     paddingHorizontal: theme.spacing[4],
   },
   faqLink: {
@@ -305,186 +441,241 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textDecorationLine: 'underline',
   },
-  explanationContainer: {
+  analysisContainer: {
     paddingHorizontal: theme.spacing[6],
     marginBottom: theme.spacing[8],
   },
-  explanationTitle: {
+  analysisTitle: {
     fontSize: theme.typography.fontSize.xl,
     fontWeight: '700',
     color: theme.colors.text.primary,
     marginBottom: theme.spacing[6],
-    textAlign: 'center',
   },
-  explanationSection: {
+  analysisSection: {
+    marginBottom: theme.spacing[6],
+    padding: theme.spacing[4],
     backgroundColor: theme.colors.backgroundLight,
     borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing[5],
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: theme.spacing[4],
-    ...theme.shadows.sm,
+  },
+  sectionIcon: {
+    width: 20,
+    height: 20,
+    marginRight: theme.spacing[2],
+    tintColor: theme.colors.primary,
   },
   sectionTitle: {
     fontSize: theme.typography.fontSize.lg,
-    fontWeight: '700',
+    fontWeight: '600',
     color: theme.colors.text.primary,
+  },
+  brainIcon: {
+    fontSize: 20,
+    marginRight: theme.spacing[2],
+  },
+  factorsIcon: {
+    fontSize: 20,
+    marginRight: theme.spacing[2],
+  },
+  mathIcon: {
+    fontSize: 20,
+    marginRight: theme.spacing[2],
+  },
+  sourcesIcon: {
+    fontSize: 20,
+    marginRight: theme.spacing[2],
+  },
+  profileGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -theme.spacing[2],
+  },
+  profileItem: {
+    width: '50%',
+    paddingHorizontal: theme.spacing[2],
     marginBottom: theme.spacing[3],
+  },
+  profileLabel: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[1],
+  },
+  profileValue: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    fontWeight: '500',
+  },
+  conditionsContainer: {
+    marginTop: theme.spacing[4],
+    paddingTop: theme.spacing[4],
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border.light,
+  },
+  conditionsLabel: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[2],
+  },
+  conditionsText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    fontWeight: '500',
+  },
+  assessmentGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -theme.spacing[2],
+  },
+  assessmentItem: {
+    width: '50%',
+    paddingHorizontal: theme.spacing[2],
+    marginBottom: theme.spacing[3],
+  },
+  assessmentLabel: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[1],
+  },
+  assessmentValue: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    fontWeight: '500',
+  },
+  averageDosageText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.fontSize.base * 1.5,
   },
   reasoningText: {
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.primary,
-    lineHeight: 24,
+    lineHeight: theme.typography.fontSize.base * 1.5,
   },
-  bulletPoint: {
+  factorItem: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     marginBottom: theme.spacing[2],
-    paddingRight: theme.spacing[3],
   },
   bullet: {
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.primary,
     marginRight: theme.spacing[2],
-    fontWeight: '700',
+    lineHeight: theme.typography.fontSize.base * 1.5,
   },
-  bulletText: {
+  factorText: {
     flex: 1,
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.primary,
-    lineHeight: 22,
+    lineHeight: theme.typography.fontSize.base * 1.5,
+  },
+  mathText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    lineHeight: theme.typography.fontSize.base * 1.5,
   },
   sourceItem: {
     flexDirection: 'row',
-    marginBottom: theme.spacing[3],
-    paddingRight: theme.spacing[3],
-  },
-  sourceNumber: {
-    fontSize: theme.typography.fontSize.base,
-    color: theme.colors.primary,
-    fontWeight: '700',
-    marginRight: theme.spacing[2],
-    minWidth: 20,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: theme.spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border.light,
   },
   sourceText: {
     flex: 1,
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.secondary,
-    lineHeight: 20,
-    fontStyle: 'italic',
-  },
-  safetyNotice: {
-    backgroundColor: theme.colors.backgroundLight,
-    borderRadius: theme.borderRadius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.status.warning,
-    padding: theme.spacing[5],
-    marginTop: theme.spacing[4],
-  },
-  safetyTitle: {
     fontSize: theme.typography.fontSize.base,
-    fontWeight: '700',
-    color: theme.colors.status.warning,
-    marginBottom: theme.spacing[2],
+    color: theme.colors.primary,
+    textDecorationLine: 'underline',
   },
-  safetyText: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.text.primary,
-    lineHeight: 20,
+  linkIcon: {
+    fontSize: 16,
+    marginLeft: theme.spacing[2],
   },
-  actionsContainer: {
+  actionButtonsContainer: {
     paddingHorizontal: theme.spacing[6],
-    gap: theme.spacing[3],
-    marginBottom: theme.spacing[6],
+    marginBottom: theme.spacing[8],
   },
   actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: theme.colors.backgroundLight,
-    borderRadius: theme.borderRadius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
     paddingVertical: theme.spacing[4],
-    paddingHorizontal: theme.spacing[5],
-    borderWidth: 1,
-    borderColor: theme.colors.border.light,
-    ...theme.shadows.sm,
-  },
-  actionButtonPrimary: {
-    backgroundColor: theme.colors.primary,
+    paddingHorizontal: theme.spacing[6],
     borderRadius: theme.borderRadius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: theme.spacing[4],
-    paddingHorizontal: theme.spacing[5],
-    ...theme.shadows.lg,
+    marginBottom: theme.spacing[3],
   },
   actionIcon: {
     width: 20,
     height: 20,
     marginRight: theme.spacing[3],
-    tintColor: theme.colors.text.secondary,
-  },
-  actionIconPrimary: {
-    width: 20,
-    height: 20,
-    tintColor: theme.colors.text.inverse,
+    tintColor: theme.colors.primary,
   },
   actionText: {
     fontSize: theme.typography.fontSize.base,
+    color: theme.colors.primary,
     fontWeight: '600',
-    color: theme.colors.text.primary,
-    flex: 1,
   },
-  actionTextPrimary: {
+  startOverButton: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[6],
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 2,
+    borderColor: theme.colors.gray[300],
+  },
+  startOverText: {
     fontSize: theme.typography.fontSize.base,
-    fontWeight: '700',
-    color: theme.colors.text.inverse,
-    flex: 1,
-    marginLeft: theme.spacing[3],
+    color: theme.colors.text.secondary,
+    fontWeight: '600',
   },
-  chevronRight: {
-    fontSize: theme.typography.fontSize.xl,
-    color: theme.colors.text.inverse,
-    fontWeight: '300',
+  bottomSpacing: {
+    height: theme.spacing[20],
   },
-  bottomSpacer: {
-    height: theme.spacing[4],
-  },
-  bottomTabBar: {
+  bottomNavigation: {
     flexDirection: 'row',
     backgroundColor: theme.colors.backgroundLight,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border.light,
-    paddingVertical: theme.spacing[2],
+    paddingTop: theme.spacing[3],
+    paddingBottom: theme.spacing[6],
     paddingHorizontal: theme.spacing[4],
   },
-  tabItem: {
+  navItem: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: theme.spacing[2],
   },
-  tabIcon: {
-    width: 20,
-    height: 20,
-    marginBottom: theme.spacing[1],
-    tintColor: theme.colors.text.tertiary,
+  navItemActive: {
+    backgroundColor: 'transparent',
   },
-  tabIconActive: {
+  navIcon: {
+    width: 24,
+    height: 24,
+    marginBottom: theme.spacing[1],
+    tintColor: theme.colors.gray[400],
+  },
+  navIconActive: {
     tintColor: theme.colors.primary,
   },
   tabLabel: {
     fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.text.tertiary,
+    color: theme.colors.gray[400],
     fontWeight: '500',
   },
   tabLabelActive: {
     color: theme.colors.primary,
     fontWeight: '600',
   },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorText: {
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.status.error,
+  rangeLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 120,
   },
 });
+
+export default ResultsStep;

@@ -490,7 +490,7 @@ Please provide a JSON response with the following structure:
   "reasoning": "Detailed explanation of how you calculated this dosage based on the patient's specific factors",
   "considerations": ["List of key factors that influenced the recommendation"],
   "sources": ["List of medical literature or guidelines referenced"],
-  "date": "${new Date().toISOString()}"
+  "date": "${new Date().toISOString().split('T')[0]}"
 }
 
 IMPORTANT: Base your recommendation on established medical guidelines, consider drug interactions, contraindications, and individual patient factors. Be conservative and emphasize the need for healthcare provider consultation.`;
@@ -563,7 +563,7 @@ IMPORTANT: Base your recommendation on established medical guidelines, consider 
         reasoning: "Unable to calculate dosage. Please consult with your healthcare provider for personalized medication advice.",
         considerations: ["Individual assessment required", "Multiple factors to consider"],
         sources: ["Consult your healthcare provider"],
-        date: new Date().toISOString()
+        date: new Date().toISOString().split('T')[0]
       };
     }
 

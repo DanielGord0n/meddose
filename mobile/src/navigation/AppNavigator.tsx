@@ -67,6 +67,14 @@ export interface FormData {
   password: string;
 }
 
+interface AssessmentHistory {
+  id: string;
+  date: string;
+  medication: string;
+  dosage: string;
+  assessmentData: any;
+}
+
 export const AppNavigator: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<Screen>('splash');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -90,6 +98,51 @@ export const AppNavigator: React.FC = () => {
     email: '',
     password: '',
   });
+
+  // Assessment history state
+  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentHistory[]>([
+    // Single sample entry for new users
+    {
+      id: '1',
+      date: '2025-07-22',
+      medication: 'Acetaminophen (Tylenol)',
+      dosage: '650mg',
+      assessmentData: {},
+    },
+  ]);
+
+  // Helper function to calculate user stats
+  const getUserStats = () => {
+    const today = new Date();
+    const uniqueDates = new Set(assessmentHistory.map(item => item.date));
+    const daysTracked = uniqueDates.size;
+    
+    const lastAssessment = assessmentHistory.length > 0 
+      ? assessmentHistory[0] // Assuming array is sorted by date desc
+      : null;
+      
+    return {
+      daysTracked,
+      lastDose: lastAssessment ? {
+        amount: lastAssessment.dosage,
+        medication: lastAssessment.medication,
+        date: lastAssessment.date,
+      } : undefined,
+    };
+  };
+
+  // Function to save new assessment to history
+  const saveAssessmentToHistory = (assessmentData: any, dosageResult: any) => {
+    const newAssessment: AssessmentHistory = {
+      id: Date.now().toString(),
+      date: new Date().toISOString().split('T')[0],
+      medication: assessmentData.selectedMedication || 'Unknown',
+      dosage: dosageResult?.recommendedDose || 'N/A',
+      assessmentData: assessmentData,
+    };
+    
+    setAssessmentHistory(prev => [newAssessment, ...prev]);
+  };
 
   // Remove immediate auth check; handle after splash
   // useEffect(() => {
@@ -578,6 +631,7 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
         return (
           <DashboardScreen
             userName={currentUser?.firstName || formData.firstName}
+            userStats={getUserStats()}
             onStartAssessment={() => navigateTo('daily_assessment')}
             onHistory={() => navigateTo('history')}
             onConnect={() => navigateTo('connect')}
@@ -594,9 +648,9 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
               ...formData
             }}
             onComplete={(results: any) => {
-              // Here you would typically save the assessment results to history
-              // For now, just go back to dashboard
-              console.log('Assessment completed:', results);
+              // Save the assessment results to history
+              saveAssessmentToHistory(results.assessmentData || {}, results);
+              console.log('Assessment completed and saved to history:', results);
               navigateTo('dashboard');
             }}
             onBack={() => navigateTo('dashboard')}
@@ -606,6 +660,7 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
       case 'history':
         return (
           <HistoryScreen
+            historyData={assessmentHistory}
             onDosage={() => navigateTo('dashboard')}
             onConnect={() => navigateTo('connect')}
             onProfile={() => navigateTo('profile')}
