@@ -70,6 +70,7 @@ export interface FormData {
 interface AssessmentHistory {
   id: string;
   date: string;
+  time: string;
   medication: string;
   dosage: string;
   assessmentData: any;
@@ -105,6 +106,11 @@ export const AppNavigator: React.FC = () => {
     {
       id: '1',
       date: '2025-07-22',
+      time: new Date().toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit',
+        hour12: true 
+      }),
       medication: 'Acetaminophen (Tylenol)',
       dosage: '650mg',
       assessmentData: {},
@@ -133,9 +139,15 @@ export const AppNavigator: React.FC = () => {
 
   // Function to save new assessment to history
   const saveAssessmentToHistory = (assessmentData: any, dosageResult: any) => {
+    const now = new Date();
     const newAssessment: AssessmentHistory = {
       id: Date.now().toString(),
-      date: new Date().toISOString().split('T')[0],
+      date: now.toISOString().split('T')[0],
+      time: now.toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit',
+        hour12: true 
+      }),
       medication: assessmentData.selectedMedication || 'Unknown',
       dosage: dosageResult?.recommendedDose || 'N/A',
       assessmentData: assessmentData,

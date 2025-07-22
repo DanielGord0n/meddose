@@ -14,6 +14,7 @@ import { theme, globalStyles } from '../styles/theme';
 interface AssessmentHistory {
   id: string;
   date: string;
+  time: string;
   medication: string;
   dosage: string;
   assessmentData: any;
@@ -39,11 +40,9 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
     const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
       "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
     
-    // For assessment history, we'll show a default time since exact time isn't stored
     return {
       month: monthNames[date.getMonth()],
       day: date.getDate().toString().padStart(2, '0'),
-      time: "12:00 PM" // Default time for assessments
     };
   };
 
@@ -58,7 +57,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
         <View style={styles.dateContainer}>
           <Text style={styles.dateMonth}>{dateInfo.month}</Text>
           <Text style={styles.dateDay}>{dateInfo.day}</Text>
-          <Text style={styles.dateTime}>{dateInfo.time}</Text>
+          <Text style={styles.dateTime}>{item.time}</Text>
         </View>
         
         <View style={styles.medicationInfo}>

@@ -113,7 +113,12 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       setIsLoading(true);
       try {
         const result = await calculateDosageWithGemini(assessmentData, userProfile);
-        setDosageResult(result);
+        // Ensure the result has a current date
+        const resultWithDate = {
+          ...result,
+          date: result.date || new Date().toISOString().split('T')[0],
+        };
+        setDosageResult(resultWithDate);
         setCurrentStep(currentStep + 2); // Go to results
       } catch (error) {
         console.error('Error calculating dosage:', error);
