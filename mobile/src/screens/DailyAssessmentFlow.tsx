@@ -106,6 +106,16 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     historicalAssessment?.dosageResult || null
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [hasAutoSaved, setHasAutoSaved] = useState(false);
+
+  // Auto save to history when reaching results step (not historical)
+  useEffect(() => {
+    if (currentStep === steps.length - 1 && dosageResult && !historicalAssessment && !hasAutoSaved) {
+      // Automatically save to history
+      onComplete({ ...dosageResult, assessmentData, userProfile });
+      setHasAutoSaved(true);
+    }
+  }, [currentStep, dosageResult, historicalAssessment, hasAutoSaved]);
 
   // Handle step adjustments when conditions change
   useEffect(() => {
@@ -423,11 +433,12 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
               assessmentData: assessmentData,
             }}
             isHistorical={!!historicalAssessment}
-            onSaveToHistory={() => {
-              if (!historicalAssessment) {
-                onComplete({ ...dosageResult, assessmentData, userProfile });
-              } else {
+            onHome={() => {
+              if (historicalAssessment) {
                 // For historical assessments, just go back
+                onBack();
+              } else {
+                // For new assessments, go back to dashboard
                 onBack();
               }
             }}
@@ -439,6 +450,8 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                   additionalInformation: assessmentData.additionalInformation + '\n\nAdditional Information: ' + additionalInfo
                 }, userProfile);
                 setDosageResult(updatedResult);
+                // Reset auto-save flag so updated results can be saved again
+                setHasAutoSaved(false);
               } catch (error) {
                 throw error;
               } finally {
@@ -447,6 +460,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             }}
             onStartOver={() => {
               setCurrentStep(0);
+              setHasAutoSaved(false);
               setAssessmentData({
                 selectedMedication: '',
                 hasValidPrescription: '',
@@ -465,9 +479,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                 additionalInformation: '',
               });
               setDosageResult(null);
-            }}
-            onConnectToPatch={() => {
-              // Handle connect to patch functionality
             }}
           />
         );

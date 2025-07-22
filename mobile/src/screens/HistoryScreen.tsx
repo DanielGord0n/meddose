@@ -18,6 +18,7 @@ interface AssessmentHistory {
   medication: string;
   dosage: string;
   assessmentData: any;
+  dosageResult: any; // Store the complete dosage result with AI analysis
 }
 
 interface HistoryScreenProps {

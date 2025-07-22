@@ -74,6 +74,7 @@ interface AssessmentHistory {
   medication: string;
   dosage: string;
   assessmentData: any;
+  dosageResult: any; // Store the complete dosage result with AI analysis
 }
 
 export const AppNavigator: React.FC = () => {
@@ -114,6 +115,23 @@ export const AppNavigator: React.FC = () => {
       medication: 'Acetaminophen (Tylenol)',
       dosage: '650mg',
       assessmentData: {},
+      dosageResult: {
+        recommendedDose: '650mg',
+        lowRange: '0.25mg',
+        highRange: '0.25mg',
+        reasoning: 'Standard dosage ranges for this medication typically fall between the recommended therapeutic ranges established by medical guidelines. Individual factors such as age, weight, medical conditions, and drug interactions are considered in the calculation.',
+        sources: [
+          'Semaglutide prescribing information (Ozempic, Wegovy): Specific prescribing information should be consulted for the exact brand being used.',
+          'UpToDate (for general information on Semaglutide and its use in weight management and potential interactions)'
+        ],
+        considerations: [
+          'Average Dosage Reference',
+          'AI Analysis',
+          'Dosage Calculation'
+        ],
+        date: '2025-07-22',
+        medication: 'Acetaminophen (Tylenol)'
+      },
     },
   ]);
 
@@ -140,13 +158,13 @@ export const AppNavigator: React.FC = () => {
     };
   };
 
-  // Function to save new assessment to history
-  const saveAssessmentToHistory = (assessmentData: any, dosageResult: any) => {
-    const now = new Date();
+  // Save assessment to history with complete dosage result
+  const saveAssessmentToHistory = (result: any) => {
+    const { assessmentData, userProfile, ...dosageResult } = result;
     const newAssessment: AssessmentHistory = {
       id: Date.now().toString(),
-      date: now.toISOString().split('T')[0],
-      time: now.toLocaleTimeString('en-US', { 
+      date: new Date().toISOString().split('T')[0],
+      time: new Date().toLocaleTimeString('en-US', { 
         hour: 'numeric', 
         minute: '2-digit',
         hour12: true 
@@ -154,6 +172,11 @@ export const AppNavigator: React.FC = () => {
       medication: assessmentData.selectedMedication || 'Unknown',
       dosage: dosageResult?.recommendedDose || 'N/A',
       assessmentData: assessmentData,
+      dosageResult: { 
+        ...dosageResult, 
+        userProfile: userProfile, 
+        assessmentData: assessmentData 
+      },
     };
     
     setAssessmentHistory(prev => [newAssessment, ...prev]);
@@ -664,25 +687,14 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
             }}
             historicalAssessment={selectedHistoryAssessment ? {
               assessmentData: selectedHistoryAssessment.assessmentData,
-              dosageResult: {
-                recommendedDose: selectedHistoryAssessment.dosage,
-                lowRange: selectedHistoryAssessment.dosage.split('-')[0]?.trim() || 'N/A',
-                highRange: selectedHistoryAssessment.dosage.split('-')[1]?.trim() || 'N/A',
-                reasoning: "Historical assessment from " + selectedHistoryAssessment.date,
-                considerations: [],
-                sources: [],
-                date: selectedHistoryAssessment.date,
-                medication: selectedHistoryAssessment.medication,
-                userProfile: { ...currentUser, ...formData },
-                assessmentData: selectedHistoryAssessment.assessmentData,
-              }
+              dosageResult: selectedHistoryAssessment.dosageResult
             } : undefined}
             onComplete={(results: any) => {
               // Clear selected historical assessment
               setSelectedHistoryAssessment(null);
               // Save the assessment results to history (only for new assessments)
               if (!selectedHistoryAssessment) {
-                saveAssessmentToHistory(results.assessmentData || {}, results);
+                saveAssessmentToHistory(results);
                 console.log('Assessment completed and saved to history:', results);
               }
               navigateTo('dashboard');

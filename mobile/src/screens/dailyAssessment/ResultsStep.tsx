@@ -26,19 +26,17 @@ interface ResultsStepProps {
     userProfile?: any;
     assessmentData?: any;
   } | null;
-  onSaveToHistory: () => void;
   onStartOver: () => void;
-  onConnectToPatch: () => void;
   onUpdateDosage?: (additionalInfo: string) => void;
+  onHome: () => void;
   isHistorical?: boolean;
 }
 
 export const ResultsStep: React.FC<ResultsStepProps> = ({
   dosageResult,
-  onSaveToHistory,
   onStartOver,
-  onConnectToPatch,
   onUpdateDosage,
+  onHome,
   isHistorical = false,
 }) => {
   const [showChatInterface, setShowChatInterface] = useState(false);
@@ -88,8 +86,15 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Today's Dosage Result</Text>
-          <Text style={styles.date}>{formatDate(dosageResult.date)}</Text>
+          <View style={styles.headerContent}>
+            <View style={styles.headerTextContainer}>
+              <Text style={styles.title}>Today's Dosage Result</Text>
+              <Text style={styles.date}>{formatDate(dosageResult.date)}</Text>
+            </View>
+            <TouchableOpacity style={styles.homeButton} onPress={onHome}>
+              <Text style={styles.homeButtonText}>🏠</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Dosage Display */}
@@ -348,71 +353,20 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
 
         {/* Action Buttons */}
         <View style={styles.actionButtonsContainer}>
-          <TouchableOpacity style={styles.actionButton} onPress={onSaveToHistory}>
-            <Image
-              source={require('../../../assets/images/history-3-1.png')} 
-              style={styles.actionIcon}
-            />
-            <Text style={styles.actionText}>
-              {isHistorical ? 'Back to History' : 'Save to History'}
-            </Text>
-          </TouchableOpacity>
-
-          {!isHistorical && (
-            <TouchableOpacity style={styles.actionButton} onPress={onConnectToPatch}>
-              <Image
-                source={require('../../../assets/images/plug-zap-2-2.png')}
-                style={styles.actionIcon}
-              />
-              <Text style={styles.actionText}>Connect to Patch</Text>
-            </TouchableOpacity>
-          )}
-
           {!isHistorical && (
             <TouchableOpacity style={styles.startOverButton} onPress={onStartOver}>
               <Text style={styles.startOverText}>Start Over</Text>
             </TouchableOpacity>
           )}
+
+          <TouchableOpacity style={styles.homeActionButton} onPress={onHome}>
+            <Text style={styles.homeActionButtonText}>Home</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Bottom spacing for navigation */}
+        {/* Bottom spacing */}
         <View style={styles.bottomSpacing} />
       </ScrollView>
-
-      {/* Bottom Navigation */}
-      <View style={styles.bottomNavigation}>
-        <View style={[styles.navItem, styles.navItemActive]}>
-          <Image
-            source={require('../../../assets/images/stethoscope-7-1.png')} 
-            style={[styles.navIcon, styles.navIconActive]}
-          />
-          <Text style={[styles.tabLabel, styles.tabLabelActive]}>Dosage</Text>
-        </View>
-
-        <View style={styles.navItem}>
-          <Image
-            source={require('../../../assets/images/history-3-1.png')} 
-            style={styles.navIcon}
-          />
-          <Text style={styles.tabLabel}>History</Text>
-        </View>
-
-        <View style={styles.navItem}>
-          <Image
-            source={require('../../../assets/images/plug-zap-2-2.png')} 
-            style={styles.navIcon}
-          />
-          <Text style={styles.tabLabel}>Connect</Text>
-        </View>
-
-        <View style={styles.navItem}>
-          <Image
-            source={require('../../../assets/images/user-round-pen-2-2.png')} 
-            style={styles.navIcon}
-          />
-          <Text style={styles.tabLabel}>Profile</Text>
-        </View>
-      </View>
     </SafeAreaView>
   );
 };
@@ -434,10 +388,30 @@ const styles = StyleSheet.create({
     color: theme.colors.status.error,
   },
   header: {
-    alignItems: 'center',
     paddingTop: theme.spacing[6],
     paddingHorizontal: theme.spacing[6],
     marginBottom: theme.spacing[8],
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerTextContainer: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  homeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  homeButtonText: {
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.text.inverse,
   },
   title: {
     fontSize: theme.typography.fontSize['2xl'],
@@ -729,43 +703,21 @@ const styles = StyleSheet.create({
     color: theme.colors.text.secondary,
     fontWeight: '600',
   },
+  homeActionButton: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[6],
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.primary,
+    marginTop: theme.spacing[3],
+  },
+  homeActionButtonText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.inverse,
+    fontWeight: '600',
+  },
   bottomSpacing: {
     height: theme.spacing[20],
-  },
-  bottomNavigation: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.backgroundLight,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border.light,
-    paddingTop: theme.spacing[3],
-    paddingBottom: theme.spacing[6],
-    paddingHorizontal: theme.spacing[4],
-  },
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: theme.spacing[2],
-  },
-  navItemActive: {
-    backgroundColor: 'transparent',
-  },
-  navIcon: {
-    width: 24,
-    height: 24,
-    marginBottom: theme.spacing[1],
-    tintColor: theme.colors.gray[400],
-  },
-  navIconActive: {
-    tintColor: theme.colors.primary,
-  },
-  tabLabel: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.gray[400],
-    fontWeight: '500',
-  },
-  tabLabelActive: {
-    color: theme.colors.primary,
-    fontWeight: '600',
   },
   rangeLabels: {
     flexDirection: 'row',
