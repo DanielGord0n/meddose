@@ -1,105 +1,92 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
-  Animated,
   Image,
-  Modal,
-  FlatList,
+  ScrollView,
+  TextInput,
 } from 'react-native';
 import { theme } from '../../styles/theme';
-import { commonMedications } from '../../../lib/medications';
+import { getMedicationsByCategory } from '../../../lib/medications';
 
 interface MedicationSelectionStepProps {
-  value: string;
-  onNext: (medication: string) => void;
+  selectedValue: string;
+  onNext: (value: string) => void;
   onBack: () => void;
   stepNumber: number;
   totalSteps: number;
 }
 
 export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = ({
-  value,
+  selectedValue,
   onNext,
   onBack,
   stepNumber,
   totalSteps,
 }) => {
-  const [selectedMedication, setSelectedMedication] = useState(value || '');
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedMedication, setSelectedMedication] = useState(selectedValue);
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [customMedication, setCustomMedication] = useState('');
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
-  const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
+  const medicationsByCategory = getMedicationsByCategory();
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 500,
-        useNativeDriver: true,
-      }),
-      Animated.timing(buttonScaleAnim, {
-        toValue: 1,
-        duration: 400,
-        delay: 200,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
+  const handleMedicationSelect = (medication: string) => {
+    setSelectedMedication(medication);
+    setShowCustomInput(false);
+    setCustomMedication('');
+  };
 
-  const handleNext = () => {
-    if (selectedMedication) {
-      Animated.sequence([
-        Animated.timing(buttonScaleAnim, {
-          toValue: 0.95,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonScaleAnim, {
-          toValue: 1,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        onNext(selectedMedication);
-      });
+  const handleCustomMedicationSubmit = () => {
+    if (customMedication.trim()) {
+      setSelectedMedication(customMedication.trim());
+      setShowCustomInput(false);
     }
   };
 
-  const selectMedication = (medication: string) => {
-    setSelectedMedication(medication);
-    setShowDropdown(false);
+  const handleNext = () => {
+    if (selectedMedication) {
+      onNext(selectedMedication);
+    }
   };
 
-  const renderMedicationItem = ({ item }: { item: string }) => (
-    <TouchableOpacity
-      style={styles.dropdownItem}
-      onPress={() => selectMedication(item)}
-    >
-      <Text style={styles.dropdownItemText}>{item}</Text>
-    </TouchableOpacity>
+  const renderCategorySection = (categoryName: string, medications: string[]) => (
+    <View key={categoryName} style={styles.categorySection}>
+      <Text style={styles.categoryTitle}>{categoryName}</Text>
+      <View style={styles.medicationsGrid}>
+        {medications.map((medication) => (
+          <TouchableOpacity
+            key={medication}
+            style={[
+              styles.medicationButton,
+              selectedMedication === medication && styles.selectedMedicationButton,
+            ]}
+            onPress={() => handleMedicationSelect(medication)}
+          >
+            <Text
+              style={[
+                styles.medicationText,
+                selectedMedication === medication && styles.selectedMedicationText,
+              ]}
+            >
+              {medication}
+            </Text>
+            {selectedMedication === medication && (
+              <View style={styles.checkmark}>
+                <Text style={styles.checkmarkText}>✓</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      <Animated.View
-        style={[
-          styles.content,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }],
-          },
-        ]}
-      >
+      <View style={styles.content}>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={onBack}>
@@ -110,7 +97,7 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
           </TouchableOpacity>
 
           <View style={styles.progressContainer}>
-            <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+            <Text style={styles.progressText}>Question {stepNumber} of {totalSteps}</Text>
             <View style={styles.progressBar}>
               <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
             </View>
@@ -124,101 +111,71 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
           </TouchableOpacity>
         </View>
 
-        {/* Question Section */}
-        <View style={styles.questionSection}>
-          <Text style={styles.questionTitle}>Which medication would you like a dosage recommendation for?</Text>
-        </View>
+        {/* Question */}
+        <Text style={styles.questionText}>
+          Which medication would you like to add?
+        </Text>
 
-        {/* Medication Selection */}
-        <View style={styles.inputContainer}>
-          <TouchableOpacity
-            style={[
-              styles.dropdown,
-              selectedMedication ? styles.dropdownSelected : null,
-            ]}
-            onPress={() => setShowDropdown(true)}
-          >
-            <Text
-              style={[
-                styles.dropdownText,
-                selectedMedication ? styles.dropdownTextSelected : null,
-              ]}
-            >
-              {selectedMedication || 'Select your medication'}
-            </Text>
-            <Image
-              source={require('../../../assets/images/chevron-down-2.png')}
-              style={[
-                styles.chevronIcon,
-                showDropdown && styles.chevronIconRotated,
-              ]}
+        {/* Content */}
+        {showCustomInput ? (
+          <View style={styles.customInputContainer}>
+            <Text style={styles.customInputLabel}>Enter medication name:</Text>
+            <TextInput
+              style={styles.customInput}
+              value={customMedication}
+              onChangeText={setCustomMedication}
+              placeholder="Type medication name..."
+              placeholderTextColor={theme.colors.text.tertiary}
+              autoFocus
+              onSubmitEditing={handleCustomMedicationSubmit}
             />
-          </TouchableOpacity>
-        </View>
-
-        {/* Spacer */}
-        <View style={styles.spacer} />
-
-        {/* Continue Button */}
-        <Animated.View
-          style={[
-            styles.buttonContainer,
-            {
-              transform: [{ scale: buttonScaleAnim }],
-            },
-          ]}
-        >
-          <TouchableOpacity
-            style={[
-              styles.continueButton,
-              !selectedMedication && styles.continueButtonDisabled,
-            ]}
-            onPress={handleNext}
-            disabled={!selectedMedication}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.continueButtonText,
-                !selectedMedication && styles.continueButtonTextDisabled,
-              ]}
+            <TouchableOpacity
+              style={styles.backToCategoriesButton}
+              onPress={() => setShowCustomInput(false)}
             >
-              Next
-            </Text>
-            <View style={styles.buttonArrow}>
-              <Text style={styles.buttonArrowText}>→</Text>
-            </View>
-          </TouchableOpacity>
-        </Animated.View>
-      </Animated.View>
-
-      {/* Medication Selection Modal */}
-      <Modal
-        visible={showDropdown}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() => setShowDropdown(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Medication</Text>
-              <TouchableOpacity
-                style={styles.modalCloseButton}
-                onPress={() => setShowDropdown(false)}
-              >
-                <Text style={styles.modalCloseText}>×</Text>
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={commonMedications}
-              renderItem={renderMedicationItem}
-              keyExtractor={(item, index) => `${item}-${index}`}
-              showsVerticalScrollIndicator={false}
-            />
+              <Text style={styles.backToCategoriesText}>← Back to categories</Text>
+            </TouchableOpacity>
           </View>
-        </View>
-      </Modal>
+        ) : (
+          <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+            <View style={styles.categoriesContainer}>
+              {Object.entries(medicationsByCategory).map(([category, medications]) =>
+                renderCategorySection(category, medications)
+              )}
+
+              {/* Custom medication option */}
+              <View style={styles.categorySection}>
+                <Text style={styles.categoryTitle}>Other</Text>
+                <TouchableOpacity
+                  style={styles.medicationButton}
+                  onPress={() => setShowCustomInput(true)}
+                >
+                  <Text style={styles.medicationText}>Enter custom medication...</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        )}
+
+        {/* Next Button */}
+        <TouchableOpacity
+          style={[
+            styles.nextButton,
+            !selectedMedication && styles.disabledButton,
+          ]}
+          onPress={handleNext}
+          disabled={!selectedMedication}
+        >
+          <Text
+            style={[
+              styles.nextButtonText,
+              !selectedMedication && styles.disabledButtonText,
+            ]}
+          >
+            Next
+          </Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 };
@@ -236,8 +193,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: theme.spacing[4],
-    marginBottom: theme.spacing[8],
+    paddingVertical: theme.spacing[4],
+    marginBottom: theme.spacing[6],
   },
   backButton: {
     width: 40,
@@ -246,11 +203,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.backgroundLight,
     justifyContent: 'center',
     alignItems: 'center',
-    ...theme.shadows.sm,
   },
   backIcon: {
-    width: 20,
-    height: 20,
+    width: 24,
+    height: 24,
     tintColor: theme.colors.text.primary,
   },
   progressContainer: {
@@ -258,11 +214,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: theme.spacing[4],
   },
-  questionCounter: {
+  progressText: {
     fontSize: theme.typography.fontSize.sm,
-    fontWeight: '600',
     color: theme.colors.text.secondary,
     marginBottom: theme.spacing[2],
+    fontWeight: '500',
   },
   progressBar: {
     width: '100%',
@@ -283,150 +239,130 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.backgroundLight,
     justifyContent: 'center',
     alignItems: 'center',
-    ...theme.shadows.sm,
   },
   infoIcon: {
     width: 20,
     height: 20,
     tintColor: theme.colors.text.secondary,
   },
-  questionSection: {
-    alignItems: 'center',
-    marginBottom: theme.spacing[10],
-  },
-  questionTitle: {
+  questionText: {
     fontSize: theme.typography.fontSize['2xl'],
     fontWeight: '700',
     color: theme.colors.text.primary,
     textAlign: 'center',
     lineHeight: 32,
-  },
-  inputContainer: {
-    alignItems: 'center',
     marginBottom: theme.spacing[8],
   },
-  dropdown: {
-    width: '100%',
+  scrollView: {
+    flex: 1,
+    marginBottom: theme.spacing[6],
+  },
+  categoriesContainer: {
+    paddingBottom: theme.spacing[4],
+  },
+  categorySection: {
+    marginBottom: theme.spacing[6],
+  },
+  categoryTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[4],
+    paddingLeft: theme.spacing[2],
+  },
+  medicationsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing[3],
+  },
+  medicationButton: {
     backgroundColor: theme.colors.backgroundLight,
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
     borderRadius: theme.borderRadius.lg,
     borderWidth: 2,
     borderColor: theme.colors.border.light,
-    paddingHorizontal: theme.spacing[4],
-    paddingVertical: theme.spacing[4],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    ...theme.shadows.sm,
+    minWidth: '45%',
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 0,
+    position: 'relative',
   },
-  dropdownSelected: {
+  selectedMedicationButton: {
+    backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primaryLight,
   },
-  dropdownText: {
+  medicationText: {
     fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.tertiary,
-    flex: 1,
-  },
-  dropdownTextSelected: {
     color: theme.colors.text.primary,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  selectedMedicationText: {
+    color: '#ffffff',
     fontWeight: '600',
   },
-  chevronIcon: {
+  checkmark: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: '#ffffff',
     width: 20,
     height: 20,
-    tintColor: theme.colors.text.secondary,
-  },
-  chevronIconRotated: {
-    transform: [{ rotate: '180deg' }],
-  },
-  spacer: {
-    flex: 1,
-  },
-  buttonContainer: {
-    paddingBottom: theme.spacing[8],
-  },
-  continueButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
+    borderRadius: 10,
     justifyContent: 'center',
-    paddingVertical: theme.spacing[5],
-    paddingHorizontal: theme.spacing[6],
-    ...theme.shadows.lg,
+    alignItems: 'center',
   },
-  continueButtonDisabled: {
-    backgroundColor: theme.colors.gray[300],
+  checkmarkText: {
+    color: theme.colors.primary,
+    fontSize: 12,
+    fontWeight: 'bold',
   },
-  continueButtonText: {
+  customInputContainer: {
+    padding: theme.spacing[4],
+  },
+  customInputLabel: {
     fontSize: theme.typography.fontSize.lg,
-    fontWeight: '700',
-    color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
+    fontWeight: '600',
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[4],
   },
-  continueButtonTextDisabled: {
-    color: theme.colors.text.tertiary,
+  customInput: {
+    backgroundColor: theme.colors.backgroundLight,
+    borderRadius: theme.borderRadius.lg,
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[6],
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.text.primary,
+    borderWidth: 2,
+    borderColor: theme.colors.border.light,
+    marginBottom: theme.spacing[4],
   },
-  buttonArrow: {
-    width: 24,
-    height: 24,
-    borderRadius: theme.borderRadius.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
+  backToCategoriesButton: {
+    alignSelf: 'flex-start',
   },
-  buttonArrowText: {
+  backToCategoriesText: {
     fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.inverse,
+    color: theme.colors.primary,
     fontWeight: '600',
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: theme.colors.backgroundLight,
-    borderTopLeftRadius: theme.borderRadius.xl,
-    borderTopRightRadius: theme.borderRadius.xl,
-    maxHeight: '70%',
-    paddingTop: theme.spacing[4],
-  },
-  modalHeader: {
-    flexDirection: 'row',
+  nextButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[8],
+    borderRadius: theme.borderRadius.lg,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing[6],
-    paddingBottom: theme.spacing[4],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border.light,
+    marginBottom: theme.spacing[6],
   },
-  modalTitle: {
+  disabledButton: {
+    backgroundColor: theme.colors.gray[300],
+  },
+  nextButtonText: {
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '700',
-    color: theme.colors.text.primary,
+    color: '#ffffff',
   },
-  modalCloseButton: {
-    width: 32,
-    height: 32,
-    borderRadius: theme.borderRadius.full,
-    backgroundColor: theme.colors.gray[200],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalCloseText: {
-    fontSize: theme.typography.fontSize.xl,
-    color: theme.colors.text.secondary,
-    fontWeight: '300',
-  },
-  dropdownItem: {
-    paddingHorizontal: theme.spacing[6],
-    paddingVertical: theme.spacing[4],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border.light,
-  },
-  dropdownItemText: {
-    fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.primary,
+  disabledButtonText: {
+    color: theme.colors.text.tertiary,
   },
 });

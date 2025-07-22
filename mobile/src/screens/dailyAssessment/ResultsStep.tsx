@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   ScrollView,
   Image,
   Linking,
+  TextInput,
+  Alert,
 } from 'react-native';
 import { theme } from '../../styles/theme';
 
@@ -27,6 +29,8 @@ interface ResultsStepProps {
   onSaveToHistory: () => void;
   onStartOver: () => void;
   onConnectToPatch: () => void;
+  onUpdateDosage?: (additionalInfo: string) => void;
+  isHistorical?: boolean;
 }
 
 export const ResultsStep: React.FC<ResultsStepProps> = ({
@@ -34,7 +38,12 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
   onSaveToHistory,
   onStartOver,
   onConnectToPatch,
+  onUpdateDosage,
+  isHistorical = false,
 }) => {
+  const [showChatInterface, setShowChatInterface] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
   if (!dosageResult) {
     return (
       <SafeAreaView style={styles.container}>
@@ -56,6 +65,22 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
 
   const openLink = (url: string) => {
     Linking.openURL(url).catch(err => console.error('Error opening link:', err));
+  };
+
+  const handleUpdateDosage = async () => {
+    if (!chatInput.trim() || !onUpdateDosage) return;
+    
+    setIsUpdating(true);
+    try {
+      await onUpdateDosage(chatInput.trim());
+      setChatInput('');
+      setShowChatInterface(false);
+      Alert.alert('Success', 'Your dosage recommendation has been updated based on the additional information provided.');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to update dosage recommendation. Please try again.');
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   return (
@@ -256,6 +281,71 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
           )}
         </View>
 
+        {/* Chat Interface for Additional Information */}
+        {onUpdateDosage && (
+          <View style={styles.chatContainer}>
+            <TouchableOpacity
+              style={styles.chatToggleButton}
+              onPress={() => setShowChatInterface(!showChatInterface)}
+            >
+              <Text style={styles.chatToggleIcon}>💬</Text>
+              <Text style={styles.chatToggleText}>
+                {showChatInterface ? 'Hide Chat' : 'Need to update your dosage?'}
+              </Text>
+            </TouchableOpacity>
+
+            {showChatInterface && (
+              <View style={styles.chatInterface}>
+                <Text style={styles.chatTitle}>Additional Information</Text>
+                <Text style={styles.chatSubtitle}>
+                  If you think the AI might have missed something or you have additional information that could affect your dosage, let us know:
+                </Text>
+                
+                <TextInput
+                  style={styles.chatInput}
+                  value={chatInput}
+                  onChangeText={setChatInput}
+                  placeholder="e.g., I'm pregnant, I have kidney disease, I'm taking blood thinners..."
+                  placeholderTextColor={theme.colors.text.tertiary}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
+                />
+
+                <View style={styles.chatButtonsContainer}>
+                  <TouchableOpacity
+                    style={[
+                      styles.updateButton,
+                      (!chatInput.trim() || isUpdating) && styles.disabledButton,
+                    ]}
+                    onPress={handleUpdateDosage}
+                    disabled={!chatInput.trim() || isUpdating}
+                  >
+                    <Text
+                      style={[
+                        styles.updateButtonText,
+                        (!chatInput.trim() || isUpdating) && styles.disabledButtonText,
+                      ]}
+                    >
+                      {isUpdating ? 'Updating...' : 'Update Dosage'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.cancelButton}
+                    onPress={() => {
+                      setShowChatInterface(false);
+                      setChatInput('');
+                    }}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+
         {/* Action Buttons */}
         <View style={styles.actionButtonsContainer}>
           <TouchableOpacity style={styles.actionButton} onPress={onSaveToHistory}>
@@ -263,20 +353,26 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
               source={require('../../../assets/images/history-3-1.png')} 
               style={styles.actionIcon}
             />
-            <Text style={styles.actionText}>Save to History</Text>
+            <Text style={styles.actionText}>
+              {isHistorical ? 'Back to History' : 'Save to History'}
+            </Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionButton} onPress={onConnectToPatch}>
-            <Image
-              source={require('../../../assets/images/plug-zap-2-2.png')}
-              style={styles.actionIcon}
-            />
-            <Text style={styles.actionText}>Connect to Patch</Text>
-          </TouchableOpacity>
+          {!isHistorical && (
+            <TouchableOpacity style={styles.actionButton} onPress={onConnectToPatch}>
+              <Image
+                source={require('../../../assets/images/plug-zap-2-2.png')}
+                style={styles.actionIcon}
+              />
+              <Text style={styles.actionText}>Connect to Patch</Text>
+            </TouchableOpacity>
+          )}
 
-          <TouchableOpacity style={styles.startOverButton} onPress={onStartOver}>
-            <Text style={styles.startOverText}>Start Over</Text>
-          </TouchableOpacity>
+          {!isHistorical && (
+            <TouchableOpacity style={styles.startOverButton} onPress={onStartOver}>
+              <Text style={styles.startOverText}>Start Over</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Bottom spacing for navigation */}
@@ -675,6 +771,100 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: 120,
+  },
+  chatContainer: {
+    paddingHorizontal: theme.spacing[6],
+    marginBottom: theme.spacing[6],
+  },
+  chatToggleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.backgroundLight,
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[6],
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
+  },
+  chatToggleIcon: {
+    fontSize: 20,
+    marginRight: theme.spacing[2],
+  },
+  chatToggleText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  chatInterface: {
+    backgroundColor: theme.colors.backgroundLight,
+    borderRadius: theme.borderRadius.lg,
+    padding: theme.spacing[4],
+    marginTop: theme.spacing[4],
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+  },
+  chatTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[2],
+  },
+  chatSubtitle: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[4],
+    lineHeight: theme.typography.fontSize.base * 1.4,
+  },
+  chatInput: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.borderRadius.lg,
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.primary,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    minHeight: 100,
+    marginBottom: theme.spacing[4],
+  },
+  chatButtonsContainer: {
+    flexDirection: 'row',
+    gap: theme.spacing[3],
+  },
+  updateButton: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.borderRadius.lg,
+    alignItems: 'center',
+  },
+  updateButtonText: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: '600',
+    color: '#ffffff',
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: 'transparent',
+    paddingVertical: theme.spacing[3],
+    paddingHorizontal: theme.spacing[4],
+    borderRadius: theme.borderRadius.lg,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+  },
+  cancelButtonText: {
+    fontSize: theme.typography.fontSize.base,
+    fontWeight: '600',
+    color: theme.colors.text.secondary,
+  },
+  disabledButton: {
+    backgroundColor: theme.colors.gray[300],
+  },
+  disabledButtonText: {
+    color: theme.colors.text.tertiary,
   },
 });
 

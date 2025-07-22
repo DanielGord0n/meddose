@@ -474,6 +474,12 @@ PATIENT PROFILE:
 
 TODAY'S ASSESSMENT:
 - Requested Medication: ${assessmentData.selectedMedication}
+- Has Valid Prescription: ${assessmentData.hasValidPrescription || 'Not specified'}
+- Prescribed Dosage: ${assessmentData.prescribedDosage || 'Not specified'}
+- Previously Taken This/Similar Medication: ${assessmentData.previouslyTakenMedication || 'Not specified'}
+- Previous Medication Name: ${assessmentData.previousMedicationName || 'Not specified'}
+- Side Effects Experienced: ${assessmentData.sideEffectsExperienced || 'Not specified'}
+- Side Effects Details: ${assessmentData.sideEffectsDetails || 'Not specified'}
 - Mood: ${assessmentData.mood}
 - Recent Medication Use (24hrs): ${assessmentData.recentMedication}
 - Specific Recent Medications: ${assessmentData.specificMedications?.join(', ') || 'None'}
@@ -481,6 +487,7 @@ TODAY'S ASSESSMENT:
 - Activity Level: ${assessmentData.activityLevel}
 - Sleep Quality: ${assessmentData.sleepQuality}
 - Current Symptoms: ${assessmentData.symptoms?.join(', ') || 'None'}
+- Additional Information: ${assessmentData.additionalInformation || 'None provided'}
 
 Please provide a JSON response with the following structure:
 {

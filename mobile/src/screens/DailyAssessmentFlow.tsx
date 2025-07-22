@@ -23,16 +23,31 @@ import {
   LoadingStep,
   ResultsStep,
 } from './dailyAssessment';
+import { ValidPrescriptionStep } from './dailyAssessment/ValidPrescriptionStep';
+import { PrescribedDosageStep } from './dailyAssessment/PrescribedDosageStep';
+import { PreviouslyTakenStep } from './dailyAssessment/PreviouslyTakenStep';
+import { SideEffectsStep } from './dailyAssessment/SideEffectsStep';
+import { AdditionalInfoStep } from './dailyAssessment/AdditionalInfoStep';
 
 interface DailyAssessmentFlowProps {
   userName: string;
   userProfile: any;
   onComplete: (results: any) => void;
   onBack: () => void;
+  historicalAssessment?: {
+    assessmentData: any;
+    dosageResult: any;
+  };
 }
 
 interface AssessmentData {
   selectedMedication: string;
+  hasValidPrescription: string;
+  prescribedDosage: string;
+  previouslyTakenMedication: string;
+  previousMedicationName: string;
+  sideEffectsExperienced: string;
+  sideEffectsDetails: string;
   mood: string;
   recentMedication: string;
   medications: string[];
@@ -40,6 +55,7 @@ interface AssessmentData {
   activityLevel: string;
   sleepQuality: string;
   symptoms: string[];
+  additionalInformation: string;
 }
 
 export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
@@ -47,34 +63,14 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
   userProfile,
   onComplete,
   onBack,
+  historicalAssessment,
 }) => {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [assessmentData, setAssessmentData] = useState<AssessmentData>({
-    selectedMedication: '',
-    mood: '',
-    recentMedication: '',
-    medications: [],
-    lastEating: '',
-    activityLevel: '',
-    sleepQuality: '',
-    symptoms: [],
-  });
-  const [dosageResult, setDosageResult] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Handle step adjustments when recentMedication changes
-  useEffect(() => {
-    const currentStepName = steps[currentStep];
-    
-    // If we're on medications step but user said "no" to recent medications, skip to eating
-    if (currentStepName === 'medications' && assessmentData.recentMedication === 'no') {
-      const eatingStepIndex = steps.indexOf('eating');
-      setCurrentStep(eatingStepIndex);
-    }
-  }, [currentStep, assessmentData.recentMedication]);
-
   const steps = [
     'medicationSelection',
+    'validPrescription',
+    'prescribedDosage',
+    'previouslyTaken',
+    'sideEffects',
     'mood', 
     'recentMedication',
     'medications', // Always included, but conditionally rendered
@@ -82,9 +78,51 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     'activity',
     'sleep',
     'symptoms',
+    'additionalInfo',
     'loading',
     'results'
   ];
+
+  // If viewing historical assessment, start directly at results
+  const [currentStep, setCurrentStep] = useState(historicalAssessment ? steps.length - 1 : 0);
+  const [assessmentData, setAssessmentData] = useState<AssessmentData>({
+    selectedMedication: '',
+    hasValidPrescription: '',
+    prescribedDosage: '',
+    previouslyTakenMedication: '',
+    previousMedicationName: '',
+    sideEffectsExperienced: '',
+    sideEffectsDetails: '',
+    mood: '',
+    recentMedication: '',
+    medications: [],
+    lastEating: '',
+    activityLevel: '',
+    sleepQuality: '',
+    symptoms: [],
+    additionalInformation: '',
+  });
+  const [dosageResult, setDosageResult] = useState<any>(
+    historicalAssessment?.dosageResult || null
+  );
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Handle step adjustments when conditions change
+  useEffect(() => {
+    const currentStepName = steps[currentStep];
+    
+    // If we're on prescribed dosage step but user said "no" to valid prescription, skip to previously taken
+    if (currentStepName === 'prescribedDosage' && assessmentData.hasValidPrescription === 'no') {
+      const nextStepIndex = steps.indexOf('previouslyTaken');
+      setCurrentStep(nextStepIndex);
+    }
+    
+    // If we're on medications step but user said "no" to recent medications, skip to eating
+    if (currentStepName === 'medications' && assessmentData.recentMedication === 'no') {
+      const eatingStepIndex = steps.indexOf('eating');
+      setCurrentStep(eatingStepIndex);
+    }
+  }, [currentStep, assessmentData.recentMedication, assessmentData.hasValidPrescription]);
 
   const updateAssessmentData = (key: keyof AssessmentData, value: any) => {
     setAssessmentData(prev => ({
@@ -198,7 +236,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       case 'medicationSelection':
         return (
           <MedicationSelectionStep
-            value={assessmentData.selectedMedication}
+            selectedValue={assessmentData.selectedMedication}
             onNext={(medication: string) => {
               updateAssessmentData('selectedMedication', medication);
               handleNext();
@@ -206,6 +244,66 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             onBack={handleBack}
             stepNumber={displayStepNumber}
             totalSteps={totalDisplaySteps}
+          />
+        );
+      case 'validPrescription':
+        return (
+          <ValidPrescriptionStep
+            selectedMedication={assessmentData.selectedMedication}
+            selectedValue={assessmentData.hasValidPrescription}
+            onNext={(value: string) => {
+              updateAssessmentData('hasValidPrescription', value);
+              handleNext();
+            }}
+            onBack={handleBack}
+          />
+        );
+      case 'prescribedDosage':
+        // Skip if user doesn't have prescription
+        if (assessmentData.hasValidPrescription === 'no') {
+          const nextStepIndex = steps.indexOf('previouslyTaken');
+          setCurrentStep(nextStepIndex);
+          return null;
+        }
+        return (
+          <PrescribedDosageStep
+            selectedMedication={assessmentData.selectedMedication}
+            selectedValue={assessmentData.prescribedDosage}
+            onNext={(value: string) => {
+              updateAssessmentData('prescribedDosage', value);
+              handleNext();
+            }}
+            onBack={handleBack}
+          />
+        );
+      case 'previouslyTaken':
+        return (
+          <PreviouslyTakenStep
+            selectedMedication={assessmentData.selectedMedication}
+            previouslyTakenMedication={assessmentData.previouslyTakenMedication}
+            previousMedicationName={assessmentData.previousMedicationName}
+            onNext={(previouslyTaken: string, medicationName: string) => {
+              updateAssessmentData('previouslyTakenMedication', previouslyTaken);
+              updateAssessmentData('previousMedicationName', medicationName);
+              handleNext();
+            }}
+            onBack={handleBack}
+          />
+        );
+      case 'sideEffects':
+        return (
+          <SideEffectsStep
+            selectedMedication={assessmentData.selectedMedication}
+            previouslyTakenMedication={assessmentData.previouslyTakenMedication}
+            previousMedicationName={assessmentData.previousMedicationName}
+            sideEffectsExperienced={assessmentData.sideEffectsExperienced}
+            sideEffectsDetails={assessmentData.sideEffectsDetails}
+            onNext={(experienced: string, details: string) => {
+              updateAssessmentData('sideEffectsExperienced', experienced);
+              updateAssessmentData('sideEffectsDetails', details);
+              handleNext();
+            }}
+            onBack={handleBack}
           />
         );
       case 'mood':
@@ -299,9 +397,24 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             onBack={handleBack}
           />
         );
+      case 'additionalInfo':
+        return (
+          <AdditionalInfoStep
+            additionalInformation={assessmentData.additionalInformation}
+            onNext={(value: string) => {
+              updateAssessmentData('additionalInformation', value);
+              handleNext();
+            }}
+            onBack={handleBack}
+          />
+        );
       case 'loading':
         return <LoadingStep />;
       case 'results':
+        // Show loading if updating dosage
+        if (isLoading) {
+          return <LoadingStep />;
+        }
         return (
           <ResultsStep
             dosageResult={{
@@ -309,13 +422,39 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
               userProfile: userProfile,
               assessmentData: assessmentData,
             }}
+            isHistorical={!!historicalAssessment}
             onSaveToHistory={() => {
-              onComplete({ ...dosageResult, assessmentData, userProfile });
+              if (!historicalAssessment) {
+                onComplete({ ...dosageResult, assessmentData, userProfile });
+              } else {
+                // For historical assessments, just go back
+                onBack();
+              }
+            }}
+            onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
+              setIsLoading(true);
+              try {
+                const updatedResult = await calculateDosageWithGemini({
+                  ...assessmentData,
+                  additionalInformation: assessmentData.additionalInformation + '\n\nAdditional Information: ' + additionalInfo
+                }, userProfile);
+                setDosageResult(updatedResult);
+              } catch (error) {
+                throw error;
+              } finally {
+                setIsLoading(false);
+              }
             }}
             onStartOver={() => {
               setCurrentStep(0);
               setAssessmentData({
                 selectedMedication: '',
+                hasValidPrescription: '',
+                prescribedDosage: '',
+                previouslyTakenMedication: '',
+                previousMedicationName: '',
+                sideEffectsExperienced: '',
+                sideEffectsDetails: '',
                 mood: '',
                 recentMedication: '',
                 medications: [],
@@ -323,6 +462,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                 activityLevel: '',
                 sleepQuality: '',
                 symptoms: [],
+                additionalInformation: '',
               });
               setDosageResult(null);
             }}

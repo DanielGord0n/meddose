@@ -117,6 +117,9 @@ export const AppNavigator: React.FC = () => {
     },
   ]);
 
+  // Selected assessment for viewing from history
+  const [selectedHistoryAssessment, setSelectedHistoryAssessment] = useState<AssessmentHistory | null>(null);
+
   // Helper function to calculate user stats
   const getUserStats = () => {
     const today = new Date();
@@ -659,13 +662,36 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
               ...currentUser,
               ...formData
             }}
+            historicalAssessment={selectedHistoryAssessment ? {
+              assessmentData: selectedHistoryAssessment.assessmentData,
+              dosageResult: {
+                recommendedDose: selectedHistoryAssessment.dosage,
+                lowRange: selectedHistoryAssessment.dosage.split('-')[0]?.trim() || 'N/A',
+                highRange: selectedHistoryAssessment.dosage.split('-')[1]?.trim() || 'N/A',
+                reasoning: "Historical assessment from " + selectedHistoryAssessment.date,
+                considerations: [],
+                sources: [],
+                date: selectedHistoryAssessment.date,
+                medication: selectedHistoryAssessment.medication,
+                userProfile: { ...currentUser, ...formData },
+                assessmentData: selectedHistoryAssessment.assessmentData,
+              }
+            } : undefined}
             onComplete={(results: any) => {
-              // Save the assessment results to history
-              saveAssessmentToHistory(results.assessmentData || {}, results);
-              console.log('Assessment completed and saved to history:', results);
+              // Clear selected historical assessment
+              setSelectedHistoryAssessment(null);
+              // Save the assessment results to history (only for new assessments)
+              if (!selectedHistoryAssessment) {
+                saveAssessmentToHistory(results.assessmentData || {}, results);
+                console.log('Assessment completed and saved to history:', results);
+              }
               navigateTo('dashboard');
             }}
-            onBack={() => navigateTo('dashboard')}
+            onBack={() => {
+              // Clear selected historical assessment when going back
+              setSelectedHistoryAssessment(null);
+              navigateTo('dashboard');
+            }}
           />
         );
       
@@ -676,6 +702,11 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
             onDosage={() => navigateTo('dashboard')}
             onConnect={() => navigateTo('connect')}
             onProfile={() => navigateTo('profile')}
+            onHistoryItemPress={(item) => {
+              // Set the selected assessment and navigate to daily assessment to show results
+              setSelectedHistoryAssessment(item);
+              navigateTo('daily_assessment');
+            }}
           />
         );
       
