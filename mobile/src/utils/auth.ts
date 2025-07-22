@@ -1,7 +1,8 @@
 // API utilities for authentication
-// Use your local IP address for mobile development
-// Replace YOUR_LOCAL_IP below with your actual IP address (find it with ipconfig/ifconfig)
-const API_BASE_URL = 'http://10.0.2.2:5000/api'; // Use 10.0.2.2 for Android emulator to access host PC
+// iOS Simulator: Use localhost or 127.0.0.1
+// Android Emulator: Use 10.0.2.2 
+// Physical Device: Use your local IP (192.168.x.x)
+const API_BASE_URL = 'http://localhost:3001/api'; // For iOS Simulator
 
 export interface User {
   _id: string;
@@ -74,7 +75,7 @@ class AuthAPI {
 
   async initialSignUp(userData: InitialSignUpRequest): Promise<{ success: boolean; message?: string }> {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/initial-signup`, {
+      const response = await fetch(`${API_BASE_URL}/auth/signup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
