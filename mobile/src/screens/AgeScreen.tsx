@@ -70,7 +70,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
 
   useEffect(() => {
     if (selectedYear && scrollViewRef.current && !userInteracted.current) {
-      const selectedIndex = years.indexOf(Number(selectedYear));
+      const selectedIndex = years.indexOf(selectedYear);
       if (selectedIndex >= 0) {
         // Position the selected item so its center aligns with the picker center
         // We need to account for the padding and center the item precisely
@@ -126,7 +126,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
     setSelectedYear(year.toString());
     setHasSelectedYear(true);
     // Scroll to center the tapped year
-    const yearIndex = years.indexOf(typeof year === 'string' ? Number(year) : year);
+    const yearIndex = years.indexOf(year.toString());
     if (yearIndex >= 0 && scrollViewRef.current) {
       const scrollPosition = yearIndex * ITEM_HEIGHT;
       scrollViewRef.current.scrollTo({
@@ -170,7 +170,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   };
 
   const getDisplayAge = () => {
-    const age = getAgeFromBirthYear(Number(selectedYear));
+    const age = getAgeFromBirthYear(selectedYear);
     return age > 0 ? ` (${age} years old)` : '';
   };
 

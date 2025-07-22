@@ -76,7 +76,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
       onUpdateFormData('email', email);
       onUpdateFormData('password', password);
       // Call backend signup API with only email and password
-      const res = await authAPI.signUp({
+      const res = await authAPI.initialSignUp({
         email,
         password
       });

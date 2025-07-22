@@ -44,7 +44,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
 
   const isValid = validateWeight(currentWeight, currentUnit);
-  const validationMessage = getWeightValidationMessage(Number(currentWeight), currentUnit);
+  const validationMessage = getWeightValidationMessage(currentWeight, currentUnit);
 
   useEffect(() => {
     Animated.parallel([

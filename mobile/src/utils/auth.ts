@@ -31,6 +31,11 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface InitialSignUpRequest {
+  email: string;
+  password: string;
+}
+
 export interface SignUpRequest {
   email: string;
   password: string;
@@ -63,6 +68,29 @@ class AuthAPI {
       return data;
     } catch (error) {
       console.error('Verify signup API error:', error);
+      throw error;
+    }
+  }
+
+  async initialSignUp(userData: InitialSignUpRequest): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/initial-signup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Initial sign up failed');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Initial sign up API error:', error);
       throw error;
     }
   }

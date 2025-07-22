@@ -71,7 +71,7 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
   }, [feetInput, currentUnit]);
 
   const isValid = validateHeight(currentHeight, currentUnit);
-  const validationMessage = getHeightValidationMessage(Number(currentHeight), currentUnit);
+  const validationMessage = getHeightValidationMessage(currentHeight, currentUnit);
 
   // Parse feet input like "60" into "6'0""
   const parseFeetInput = (input: string): string => {
