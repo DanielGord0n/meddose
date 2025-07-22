@@ -449,6 +449,133 @@ mongoose.connection.on('connected', () => {
   console.log('Connected to MongoDB');
 });
 
+// Gemini AI Dosage Calculation Endpoint
+app.post('/api/calculate-dosage', async (req, res) => {
+  try {
+    const { assessmentData, userProfile } = req.body;
+    
+    // Initialize Gemini AI (using fetch to avoid adding dependencies)
+    const geminiApiKey = process.env.GEMINI_API_KEY;
+    if (!geminiApiKey) {
+      return res.status(500).json({ error: 'Gemini API key not configured' });
+    }
+
+    // Construct the prompt for Gemini
+    const prompt = `You are a medical AI assistant specializing in medication dosage recommendations. Based on the following patient data, provide a precise medication dosage recommendation with detailed reasoning and sources.
+
+PATIENT PROFILE:
+- Name: ${userProfile.firstName} ${userProfile.lastName}
+- Age: ${new Date().getFullYear() - parseInt(userProfile.birthYear)} years old
+- Sex: ${userProfile.biologicalSex}
+- Weight: ${userProfile.weight} ${userProfile.weightUnit}
+- Height: ${userProfile.height} ${userProfile.heightUnit}
+- Medical Conditions: ${userProfile.medicalConditions?.join(', ') || 'None reported'}
+- Current Medications: ${userProfile.medications?.join(', ') || 'None reported'}
+
+TODAY'S ASSESSMENT:
+- Requested Medication: ${assessmentData.selectedMedication}
+- Mood: ${assessmentData.mood}
+- Recent Medication Use (24hrs): ${assessmentData.recentMedication}
+- Specific Recent Medications: ${assessmentData.specificMedications?.join(', ') || 'None'}
+- Last Meal: ${assessmentData.lastEating}
+- Activity Level: ${assessmentData.activityLevel}
+- Sleep Quality: ${assessmentData.sleepQuality}
+- Current Symptoms: ${assessmentData.symptoms?.join(', ') || 'None'}
+
+Please provide a JSON response with the following structure:
+{
+  "recommendedDose": "X.X - Y.Y mg",
+  "lowRange": "X.X",
+  "highRange": "Y.Y",
+  "reasoning": "Detailed explanation of how you calculated this dosage based on the patient's specific factors",
+  "considerations": ["List of key factors that influenced the recommendation"],
+  "sources": ["List of medical literature or guidelines referenced"],
+  "date": "${new Date().toISOString()}"
+}
+
+IMPORTANT: Base your recommendation on established medical guidelines, consider drug interactions, contraindications, and individual patient factors. Be conservative and emphasize the need for healthcare provider consultation.`;
+
+    // Call Gemini API
+    const geminiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: prompt
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          topK: 1,
+          topP: 1,
+          maxOutputTokens: 2048,
+        },
+        safetySettings: [
+          {
+            category: "HARM_CATEGORY_HARASSMENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_HATE_SPEECH",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          }
+        ]
+      })
+    });
+
+    if (!geminiResponse.ok) {
+      console.error('Gemini API error:', await geminiResponse.text());
+      return res.status(500).json({ error: 'Failed to get AI recommendation' });
+    }
+
+    const geminiData = await geminiResponse.json();
+    const aiResponse = geminiData.candidates[0]?.content?.parts[0]?.text;
+    
+    if (!aiResponse) {
+      return res.status(500).json({ error: 'No response from AI' });
+    }
+
+    // Parse the JSON response from Gemini
+    let dosageResult;
+    try {
+      // Extract JSON from the response (in case there's additional text)
+      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : aiResponse;
+      dosageResult = JSON.parse(jsonString);
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', parseError);
+      // Fallback response if parsing fails
+      dosageResult = {
+        recommendedDose: "Please consult healthcare provider",
+        lowRange: "N/A",
+        highRange: "N/A",
+        reasoning: "Unable to calculate dosage. Please consult with your healthcare provider for personalized medication advice.",
+        considerations: ["Individual assessment required", "Multiple factors to consider"],
+        sources: ["Consult your healthcare provider"],
+        date: new Date().toISOString()
+      };
+    }
+
+    console.log('Dosage calculation completed for:', userProfile.email || 'unknown user');
+    res.json(dosageResult);
+
+  } catch (error) {
+    console.error('Dosage calculation error:', error);
+    res.status(500).json({ error: 'Internal server error during dosage calculation' });
+  }
+});
+
 mongoose.connection.on('error', (err) => {
   console.error('MongoDB connection error:', err);
 });

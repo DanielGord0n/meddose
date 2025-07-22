@@ -12,7 +12,7 @@ import { MedicalConditionsScreen } from '../screens/MedicalConditionsScreen';
 import { MedicationsScreen } from '../screens/MedicationsScreen';
 
 import { TermsScreen } from '../screens/TermsScreen';
-import { DailyAssessmentScreen } from '../screens/DailyAssessmentScreen';
+import { DailyAssessmentFlow } from '../screens/DailyAssessmentFlow';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
@@ -587,11 +587,16 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
 
       case 'daily_assessment':
         return (
-          <DailyAssessmentScreen
+          <DailyAssessmentFlow
             userName={currentUser?.firstName || formData.firstName}
-            onComplete={(assessment) => {
-              // Here you would typically save the assessment and calculate dosage
+            userProfile={{
+              ...currentUser,
+              ...formData
+            }}
+            onComplete={(results: any) => {
+              // Here you would typically save the assessment results to history
               // For now, just go back to dashboard
+              console.log('Assessment completed:', results);
               navigateTo('dashboard');
             }}
             onBack={() => navigateTo('dashboard')}
