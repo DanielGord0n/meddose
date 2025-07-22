@@ -533,10 +533,13 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: '#6b6b6b',
-    borderRadius: 12,
-    padding: 20,
-    maxWidth: '90%',
-    minWidth: '80%',
+    borderRadius: 32,
+    padding: 22,
+    maxWidth: 380,
+    width: '90%',
+    maxHeight: 480,
+    minWidth: 0,
+    alignItems: 'center',
   },
   modalTitle: {
     color: '#ffffff',

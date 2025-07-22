@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import { theme } from '../styles/theme';
 import {
-  getDefaultHeight,
   getDefaultHeightUnit,
   validateHeight,
   getHeightValidationMessage,
@@ -72,7 +71,7 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
   }, [feetInput, currentUnit]);
 
   const isValid = validateHeight(currentHeight, currentUnit);
-  const validationMessage = getHeightValidationMessage(currentHeight, currentUnit);
+  const validationMessage = getHeightValidationMessage(Number(currentHeight), currentUnit);
 
   // Parse feet input like "60" into "6'0""
   const parseFeetInput = (input: string): string => {
@@ -150,7 +149,7 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
 
   const handleUnitChange = (newUnit: 'cm' | 'ft') => {
     if (newUnit !== currentUnit && currentHeight) {
-      const parsedHeight = parseFloat(currentHeight);
+      const parsedHeight = Number(currentHeight);
       if (!isNaN(parsedHeight)) {
         const convertedHeight = convertHeight(parsedHeight, currentUnit, newUnit);
         if (newUnit === 'ft') {

@@ -19,8 +19,6 @@ import { ConnectScreen } from '../screens/ConnectScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { 
   getDefaultBirthYear, 
-  getDefaultWeight, 
-  getDefaultHeight,
   getDefaultWeightUnit,
   getDefaultHeightUnit
 } from '../../lib/smartDefaults';
@@ -82,11 +80,11 @@ export const AppNavigator: React.FC = () => {
     firstName: '',
     lastName: '',
     biologicalSex: '',
-    birthYear: getDefaultBirthYear(), // Default to 25 years old
+    birthYear: String(getDefaultBirthYear()), // Default to 25 years old, ensure string
     weight: '', // Start with empty weight
-    weightUnit: getDefaultWeightUnit(), // Default to kg
+    weightUnit: getDefaultWeightUnit() as 'kg' | 'lbs', // Default to kg
     height: '', // Start with empty height  
-    heightUnit: getDefaultHeightUnit(), // Default to cm
+    heightUnit: getDefaultHeightUnit() as 'cm' | 'ft', // Default to cm
     medicalConditions: [],
     medications: [],
     email: '',
@@ -158,9 +156,9 @@ export const AppNavigator: React.FC = () => {
         biologicalSex: authResponse.user.biologicalSex || '',
         birthYear: authResponse.user.birthYear || '',
         weight: authResponse.user.weight || '',
-        weightUnit: authResponse.user.weightUnit || 'kg',
+        weightUnit: (authResponse.user.weightUnit === 'kg' || authResponse.user.weightUnit === 'lbs') ? authResponse.user.weightUnit : 'kg',
         height: authResponse.user.height || '',
-        heightUnit: authResponse.user.heightUnit || 'cm',
+        heightUnit: (authResponse.user.heightUnit === 'cm' || authResponse.user.heightUnit === 'ft') ? authResponse.user.heightUnit : 'cm',
         medicalConditions: authResponse.user.medicalConditions || [],
         medications: authResponse.user.medications || [],
         email: authResponse.user.email || '',
@@ -199,8 +197,12 @@ export const AppNavigator: React.FC = () => {
       // Instead of logging in, go to verify page
       navigateTo('verify_signup');
     } catch (error: any) {
-      console.error('Sign up error:', error);
-      Alert.alert('Sign Up Failed', error.message || 'Something went wrong. Please try again.');
+    console.error('Sign up error:', error);
+    if (error instanceof Error) {
+    Alert.alert('Sign Up Failed', error.message || 'Something went wrong. Please try again.');
+    } else {
+    Alert.alert('Sign Up Failed', 'Something went wrong. Please try again.');
+    }
     }
   };
 
@@ -238,7 +240,11 @@ export const AppNavigator: React.FC = () => {
       navigateTo('dashboard');
     } catch (error: any) {
       console.error('Profile update error:', error);
-      Alert.alert('Update Failed', error.message || 'Something went wrong. Please try again.');
+      if (error instanceof Error) {
+        Alert.alert('Update Failed', error.message || 'Something went wrong. Please try again.');
+      } else {
+        Alert.alert('Update Failed', 'Something went wrong. Please try again.');
+      }
     }
   };
 
@@ -249,7 +255,11 @@ export const AppNavigator: React.FC = () => {
       setIsAuthenticated(false);
       setCurrentScreen('splash');
     } catch (error) {
-      console.error('Logout error:', error);
+      if (error instanceof Error) {
+        console.error('Logout error:', error.message);
+      } else {
+        console.error('Logout error:', error);
+      }
     }
   };
 
@@ -399,7 +409,11 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                 setIsAuthenticated(true);
                 navigateTo('name');
               } catch (err) {
-                Alert.alert('Login after verification failed', err.message || 'Please try again.');
+                if (err instanceof Error) {
+                  Alert.alert('Login after verification failed', err.message || 'Please try again.');
+                } else {
+                  Alert.alert('Login after verification failed', 'Please try again.');
+                }
                 navigateTo('login');
               }
             }}
@@ -539,7 +553,11 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                 setCurrentUser(response.user);
                 navigateTo('dashboard');
               } catch (error) {
-                Alert.alert('Profile update failed', error.message || 'Please try again.');
+                if (error instanceof Error) {
+                  Alert.alert('Profile update failed', error.message || 'Please try again.');
+                } else {
+                  Alert.alert('Profile update failed', 'Please try again.');
+                }
               }
             }
           }}

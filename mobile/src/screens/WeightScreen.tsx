@@ -16,7 +16,6 @@ import {
 } from 'react-native';
 import { theme } from '../styles/theme';
 import {
-  getDefaultWeight,
   getDefaultWeightUnit,
   validateWeight,
   getWeightValidationMessage,
@@ -45,7 +44,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   const buttonScaleAnim = useRef(new Animated.Value(0.9)).current;
 
   const isValid = validateWeight(currentWeight, currentUnit);
-  const validationMessage = getWeightValidationMessage(currentWeight, currentUnit);
+  const validationMessage = getWeightValidationMessage(Number(currentWeight), currentUnit);
 
   useEffect(() => {
     Animated.parallel([
@@ -70,10 +69,10 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
 
   const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
     if (newUnit !== currentUnit && currentWeight) {
-      const parsedWeight = parseFloat(currentWeight);
+      const parsedWeight = Number(currentWeight);
       if (!isNaN(parsedWeight)) {
         const convertedWeight = convertWeight(parsedWeight, currentUnit, newUnit);
-        setCurrentWeight(convertedWeight.toString());
+        setCurrentWeight(convertedWeight.toFixed(2));
       } else {
         setCurrentWeight('');
       }
