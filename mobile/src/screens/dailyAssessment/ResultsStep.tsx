@@ -42,16 +42,7 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
   const [showChatInterface, setShowChatInterface] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
-  if (!dosageResult) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>Error loading results</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
+  
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
@@ -81,6 +72,88 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
     }
   };
 
+  if (!dosageResult) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>No Recommendation Available</Text>
+          <Text style={styles.errorText}>
+            We're unable to provide a dosage recommendation at this time.
+          </Text>
+          <Text style={styles.errorExplanation}>
+            This may be due to:
+            {'\n'}• Insufficient information provided
+            {'\n'}• Complex medication interactions requiring professional assessment
+            {'\n'}• Safety concerns that require healthcare provider consultation
+            {'\n\n'}Please consult with your healthcare provider for personalized medication guidance.
+          </Text>
+          <TouchableOpacity style={styles.retryButton} onPress={onStartOver}>
+            <Text style={styles.retryButtonText}>Try Again</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.homeButton} onPress={onHome}>
+            <Text style={styles.homeButtonText}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Check if the recommendation is a fallback/error recommendation
+  const isErrorRecommendation = dosageResult.recommendedDose?.includes('consult') || 
+                                dosageResult.recommendedDose?.includes('healthcare') ||
+                                dosageResult.lowRange === 'N/A' ||
+                                dosageResult.highRange === 'N/A';
+
+  if (isErrorRecommendation) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+          {/* Header */}
+          <View style={styles.header}>
+            <View style={styles.headerContent}>
+              <View style={styles.headerTextContainer}>
+                <Text style={styles.title}>Assessment Complete</Text>
+                <Text style={styles.date}>{formatDate(dosageResult.date)}</Text>
+              </View>
+              <TouchableOpacity style={styles.homeButton} onPress={onHome}>
+                <Text style={styles.homeButtonText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* N/A Recommendation Display */}
+          <View style={styles.naContainer}>
+            <View style={styles.naIcon}>
+              <Text style={styles.naIconText}>⚠️</Text>
+            </View>
+            <Text style={styles.naTitle}>Professional Consultation Required</Text>
+            <Text style={styles.naSubtitle}>N/A - Recommendation Not Available</Text>
+            <Text style={styles.naExplanation}>
+              Based on your provided information, we recommend consulting with a healthcare provider for personalized medication guidance. This ensures your safety and optimal treatment outcomes.
+            </Text>
+          </View>
+
+          {/* Reasoning Section */}
+          <View style={styles.analysisContainer}>
+            <Text style={styles.analysisTitle}>Why We Recommend Professional Consultation</Text>
+            <View style={styles.analysisSection}>
+              <Text style={styles.reasoningText}>{dosageResult.reasoning}</Text>
+            </View>
+          </View>
+
+          {/* Action Buttons */}
+          <View style={styles.actionButtonsContainer}>
+            {!isHistorical && (
+              <TouchableOpacity style={styles.primaryButton} onPress={onStartOver}>
+                <Text style={styles.primaryButtonText}>Try Again</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -102,7 +175,7 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
           <View style={styles.dosageCircle}>
             <View style={styles.dosageArc} />
             <View style={styles.dosageContent}>
-              <Text style={styles.dosageRange}>{dosageResult.recommendedDose}</Text>
+                            <Text style={styles.dosageRange}>N/A</Text>
               <View style={styles.rangeLegend}>
                 <Text style={styles.rangeLabelLow}>Low</Text>
                 <Text style={styles.rangeLabelHigh}>High</Text>
@@ -378,15 +451,6 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorText: {
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.status.error,
-  },
   header: {
     paddingTop: theme.spacing[6],
     paddingHorizontal: theme.spacing[6],
@@ -620,11 +684,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text.secondary,
     lineHeight: theme.typography.fontSize.base * 1.5,
   },
-  reasoningText: {
-    fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.primary,
-    lineHeight: theme.typography.fontSize.base * 1.5,
-  },
   factorItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -664,10 +723,6 @@ const styles = StyleSheet.create({
   linkIcon: {
     fontSize: 16,
     marginLeft: theme.spacing[2],
-  },
-  actionButtonsContainer: {
-    paddingHorizontal: theme.spacing[6],
-    marginBottom: theme.spacing[8],
   },
   actionButton: {
     flexDirection: 'row',
@@ -817,6 +872,100 @@ const styles = StyleSheet.create({
   },
   disabledButtonText: {
     color: theme.colors.text.tertiary,
+  },
+  // Error and N/A styles
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: theme.spacing[6],
+  },
+  errorTitle: {
+    fontSize: theme.typography.fontSize['2xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[4],
+  },
+  errorText: {
+    fontSize: theme.typography.fontSize.lg,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[4],
+  },
+  errorExplanation: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: theme.typography.fontSize.base * 1.4,
+    marginBottom: theme.spacing[6],
+  },
+  retryButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[8],
+    borderRadius: theme.borderRadius.lg,
+    marginBottom: theme.spacing[4],
+  },
+  retryButtonText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '600',
+    color: '#ffffff',
+  },
+  naContainer: {
+    backgroundColor: theme.colors.backgroundLight,
+    borderRadius: theme.borderRadius.xl,
+    padding: theme.spacing[6],
+    margin: theme.spacing[6],
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#f59e0b',
+  },
+  naIcon: {
+    marginBottom: theme.spacing[4],
+  },
+  naIconText: {
+    fontSize: 48,
+  },
+  naTitle: {
+    fontSize: theme.typography.fontSize['2xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: theme.spacing[2],
+  },
+  naSubtitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '600',
+    color: '#f59e0b',
+    textAlign: 'center',
+    marginBottom: theme.spacing[4],
+  },
+  naExplanation: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: theme.typography.fontSize.base * 1.4,
+  },
+  reasoningText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.fontSize.base * 1.4,
+  },
+  actionButtonsContainer: {
+    padding: theme.spacing[6],
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing[4],
+    paddingHorizontal: theme.spacing[8],
+    borderRadius: theme.borderRadius.lg,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: '600',
+    color: '#ffffff',
   },
 });
 

@@ -45,7 +45,8 @@ const userSchema = new mongoose.Schema({
   },
   firstName: {
     type: String,
-    required: true,
+    required: false,
+    default: '',
   },
   lastName: {
     type: String,
@@ -53,29 +54,35 @@ const userSchema = new mongoose.Schema({
   },
   biologicalSex: {
     type: String,
-    required: true,
+    required: false,
+    default: '',
   },
   birthYear: {
     type: String,
-    required: true,
+    required: false,
+    default: '',
   },
   weight: {
     type: String,
-    required: true,
+    required: false,
+    default: '',
   },
   weightUnit: {
     type: String,
     enum: ['kg', 'lbs'],
-    required: true,
+    required: false,
+    default: 'kg',
   },
   height: {
     type: String,
-    required: true,
+    required: false,
+    default: '',
   },
   heightUnit: {
     type: String,
     enum: ['cm', 'ft'],
-    required: true,
+    required: false,
+    default: 'cm',
   },
   medicalConditions: [{
     type: String,
@@ -212,17 +219,17 @@ app.post('/api/auth/verify-signup', async (req, res) => {
     ) {
       return res.status(400).json({ message: 'Invalid or expired verification code' });
     }
-    // Create user with all required fields set to non-empty default values
+    // Create user with minimal required fields - actual data will be filled during onboarding
     const user = new User({
       email: pending.email,
       password: pending.password,
-      firstName: 'Unknown',
+      firstName: '',
       lastName: '',
-      biologicalSex: 'Unknown',
-      birthYear: '1900',
-      weight: '0',
+      biologicalSex: '',
+      birthYear: '',
+      weight: '',
       weightUnit: 'kg',
-      height: '0',
+      height: '',
       heightUnit: 'cm',
       medicalConditions: [],
       medications: [],

@@ -179,6 +179,8 @@ export const NameScreen: React.FC<NameScreenProps> = ({
                 autoCapitalize="words"
                 autoCorrect={false}
                 autoComplete="off"
+                textContentType="none"
+                importantForAutofill="no"
                 returnKeyType="next"
                 onSubmitEditing={handleNext}
               />

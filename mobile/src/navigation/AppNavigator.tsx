@@ -379,7 +379,7 @@ export const AppNavigator: React.FC = () => {
     // Clear selected historical assessment
     setSelectedHistoryAssessment(null);
     
-    // Reset form data to defaults
+    // Reset form data to completely empty defaults to prevent auto-fill
     setFormData({
       firstName: '',
       lastName: '',
@@ -394,6 +394,11 @@ export const AppNavigator: React.FC = () => {
       email: '',
       password: '',
     });
+    
+    // Force clear any cached form state
+    setIsEditMode(false);
+    setCurrentUser(null);
+    setIsAuthenticated(false);
   };
 
   const handleLogout = async () => {

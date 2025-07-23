@@ -86,15 +86,6 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
               Next
             </Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.skipButton}
-            onPress={() => onNext('')}
-          >
-            <Text style={styles.skipButtonText}>
-              Skip (No additional information)
-            </Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -201,19 +192,5 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '600',
     color: '#ffffff',
-  },
-  skipButton: {
-    backgroundColor: 'transparent',
-    paddingVertical: theme.spacing[4],
-    paddingHorizontal: theme.spacing[8],
-    borderRadius: theme.borderRadius.xl,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: theme.colors.border.light,
-  },
-  skipButtonText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: '600',
-    color: theme.colors.text.secondary,
   },
 });

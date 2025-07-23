@@ -134,7 +134,8 @@ export const SymptomsScreen: React.FC<SymptomsScreenProps> = ({
   onBack,
 }) => {
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(value || []);
-  const [showCategories, setShowCategories] = useState(true);
+  // Always show categories for better organization
+  const showCategories = true;
 
   const toggleSymptom = (symptom: string) => {
     setSelectedSymptoms(prev => {
@@ -213,15 +214,6 @@ export const SymptomsScreen: React.FC<SymptomsScreenProps> = ({
         <Text style={styles.subtitle}>
           Please select any symptoms you're currently experiencing or have experienced recently.
         </Text>
-        
-        <TouchableOpacity
-          style={styles.toggleButton}
-          onPress={() => setShowCategories(!showCategories)}
-        >
-          <Text style={styles.toggleText}>
-            {showCategories ? 'Show All' : 'Show by Category'}
-          </Text>
-        </TouchableOpacity>
 
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           {renderSymptomsList()}

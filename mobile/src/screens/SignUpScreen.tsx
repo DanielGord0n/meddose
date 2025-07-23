@@ -131,6 +131,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                   placeholderTextColor="#aaa"
                 />
               </View>
@@ -144,6 +147,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                     onChangeText={setPassword}
                     placeholder="Enter your password"
                     secureTextEntry={!showPassword}
+                    autoComplete="off"
+                    textContentType="none"
+                    importantForAutofill="no"
                     placeholderTextColor="#aaa"
                   />
                   <TouchableOpacity
