@@ -178,9 +178,6 @@ export const MoodSelectionStep: React.FC<MoodSelectionStepProps> = ({
             >
               Next
             </Text>
-            <View style={styles.buttonArrow}>
-              <Text style={styles.buttonArrowText}>→</Text>
-            </View>
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>

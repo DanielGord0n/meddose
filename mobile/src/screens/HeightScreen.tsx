@@ -148,26 +148,38 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
   };
 
   const handleUnitChange = (newUnit: 'cm' | 'ft') => {
-    if (newUnit !== currentUnit && currentHeight) {
-      const parsedHeight = Number(currentHeight);
-      if (!isNaN(parsedHeight)) {
-        const convertedHeight = convertHeight(parsedHeight, currentUnit, newUnit);
-        if (newUnit === 'ft') {
-          // Convert decimal feet to feet and inches string
-          const totalInches = Math.round(convertedHeight * 12);
-          const feet = Math.floor(totalInches / 12);
-          const inches = totalInches % 12;
-          setCurrentHeight(`${feet}'${inches}"`);
-          setFeetInput(`${feet}${inches.toString().padStart(2, '0')}`);
-        } else {
-          setCurrentHeight(convertedHeight.toString());
+    if (newUnit !== currentUnit) {
+      if (currentHeight) {
+        // Convert existing height to new unit
+        if (currentUnit === 'cm' && newUnit === 'ft') {
+          // Convert cm to ft
+          const cmValue = parseFloat(currentHeight);
+          if (!isNaN(cmValue)) {
+            const convertedHeight = convertHeight(cmValue, 'cm', 'ft');
+            const totalInches = Math.round(convertedHeight * 12);
+            const feet = Math.floor(totalInches / 12);
+            const inches = totalInches % 12;
+            const newHeightStr = `${feet}'${inches}"`;
+            setCurrentHeight(newHeightStr);
+            setFeetInput(`${feet}${inches.toString().padStart(2, '0')}`);
+          }
+        } else if (currentUnit === 'ft' && newUnit === 'cm') {
+          // Convert ft to cm
+          const feetMatch = currentHeight.match(/(\d+)'(\d+)"/);
+          if (feetMatch) {
+            const feet = parseInt(feetMatch[1]);
+            const inches = parseInt(feetMatch[2]);
+            const totalInches = feet * 12 + inches;
+            const convertedHeight = convertHeight(totalInches / 12, 'ft', 'cm');
+            setCurrentHeight(Math.round(convertedHeight).toString());
+          }
         }
       } else {
-        setCurrentHeight('');
-        if (newUnit === 'ft') setFeetInput('');
+        // No current height, just clear inputs
+        if (newUnit === 'ft') {
+          setFeetInput('');
+        }
       }
-    } else if (newUnit === 'ft' && !currentHeight) {
-      setFeetInput('');
     }
     setCurrentUnit(newUnit);
   };
@@ -253,15 +265,17 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                       !isValid && currentHeight.length > 0 && styles.heightInputError,
                     ]}
                     value={currentHeight}
-                    onChangeText={handleHeightChange}
+                    onChangeText={(text) => {
+                      // Only allow integers for cm, no decimals
+                      const numericText = text.replace(/[^0-9]/g, '');
+                      handleHeightChange(numericText);
+                    }}
                     placeholder={currentUnit === 'cm' ? '' : ''}
                     placeholderTextColor={theme.colors.text.tertiary}
-                    keyboardType="decimal-pad"
-                    maxLength={6}
+                    keyboardType="numeric"
+                    maxLength={3}
                     textAlign="center"
                     selectTextOnFocus
-                    returnKeyType="done"
-                    onSubmitEditing={Keyboard.dismiss}
                   />
                 ) : (
                   <View style={styles.feetDisplayContainer}>
@@ -279,8 +293,6 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                       maxLength={3}
                       textAlign="center"
                       selectTextOnFocus
-                      returnKeyType="done"
-                      onSubmitEditing={Keyboard.dismiss}
                     />
                     {feetInput && (
                       <Text style={styles.feetDisplayText}>
@@ -358,11 +370,8 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                     !isValid && styles.continueButtonTextDisabled,
                   ]}
                 >
-                  Continue
+                  Next
                 </Text>
-                <View style={styles.buttonArrow}>
-                  <Text style={styles.buttonArrowText}>→</Text>
-                </View>
               </TouchableOpacity>
             </Animated.View>
           </Animated.View>
@@ -587,7 +596,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '700',
     color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
   },
   continueButtonTextDisabled: {
     color: theme.colors.text.tertiary,

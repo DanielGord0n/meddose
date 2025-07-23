@@ -75,7 +75,7 @@ export const PrescribedDosageStep: React.FC<PrescribedDosageStepProps> = ({
               !inputValue.trim() && styles.disabledButtonText,
             ]}
           >
-            Continue
+            Next
           </Text>
         </TouchableOpacity>
       </View>

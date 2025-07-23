@@ -163,15 +163,6 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
           </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.toggleButton}
-          onPress={() => setShowCategories(!showCategories)}
-        >
-          <Text style={styles.toggleText}>
-            {showCategories ? 'Show All' : 'Show by Category'}
-          </Text>
-        </TouchableOpacity>
-
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           {renderMedicationsList()}
           
@@ -213,7 +204,7 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
           onPress={handleNext}
           disabled={!isNextEnabled()}
         >
-          <Text style={styles.nextButtonText}>Continue</Text>
+          <Text style={styles.nextButtonText}>Next</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

@@ -106,16 +106,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     historicalAssessment?.dosageResult || null
   );
   const [isLoading, setIsLoading] = useState(false);
-  const [hasAutoSaved, setHasAutoSaved] = useState(false);
-
-  // Auto save to history when reaching results step (not historical)
-  useEffect(() => {
-    if (currentStep === steps.length - 1 && dosageResult && !historicalAssessment && !hasAutoSaved) {
-      // Automatically save to history
-      onComplete({ ...dosageResult, assessmentData, userProfile });
-      setHasAutoSaved(true);
-    }
-  }, [currentStep, dosageResult, historicalAssessment, hasAutoSaved]);
 
   // Handle step adjustments when conditions change
   useEffect(() => {
@@ -200,6 +190,9 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
 
   const calculateDosageWithGemini = async (data: AssessmentData, profile: any) => {
     try {
+      console.log('Assessment data being sent:', data);
+      console.log('User profile being sent:', profile);
+      
       const response = await fetch('http://localhost:3001/api/calculate-dosage', {
         method: 'POST',
         headers: {
@@ -438,8 +431,8 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                 // For historical assessments, just go back
                 onBack();
               } else {
-                // For new assessments, go back to dashboard
-                onBack();
+                // For new assessments, save to history then go back to dashboard
+                onComplete({ ...dosageResult, assessmentData, userProfile });
               }
             }}
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
@@ -450,8 +443,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                   additionalInformation: assessmentData.additionalInformation + '\n\nAdditional Information: ' + additionalInfo
                 }, userProfile);
                 setDosageResult(updatedResult);
-                // Reset auto-save flag so updated results can be saved again
-                setHasAutoSaved(false);
               } catch (error) {
                 throw error;
               } finally {
@@ -460,7 +451,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             }}
             onStartOver={() => {
               setCurrentStep(0);
-              setHasAutoSaved(false);
               setAssessmentData({
                 selectedMedication: '',
                 hasValidPrescription: '',

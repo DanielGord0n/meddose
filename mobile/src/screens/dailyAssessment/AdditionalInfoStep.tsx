@@ -83,7 +83,7 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
             onPress={handleNext}
           >
             <Text style={styles.nextButtonText}>
-              Continue to Assessment
+              Next
             </Text>
           </TouchableOpacity>
 

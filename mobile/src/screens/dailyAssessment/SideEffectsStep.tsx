@@ -128,7 +128,7 @@ export const SideEffectsStep: React.FC<SideEffectsStepProps> = ({
               !canProceed() && styles.disabledButtonText,
             ]}
           >
-            Continue
+            Next
           </Text>
         </TouchableOpacity>
       </View>

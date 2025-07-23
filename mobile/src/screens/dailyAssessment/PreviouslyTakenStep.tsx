@@ -113,7 +113,7 @@ export const PreviouslyTakenStep: React.FC<PreviouslyTakenStepProps> = ({
               !canProceed() && styles.disabledButtonText,
             ]}
           >
-            Continue
+            Next
           </Text>
         </TouchableOpacity>
       </View>

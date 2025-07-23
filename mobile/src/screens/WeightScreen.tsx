@@ -157,7 +157,11 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                 <TextInput
                   style={styles.weightInput}
                   value={currentWeight}
-                  onChangeText={setCurrentWeight}
+                  onChangeText={(text) => {
+                    // Only allow integers, no decimals
+                    const numericText = text.replace(/[^0-9]/g, '');
+                    setCurrentWeight(numericText);
+                  }}
                   placeholder=""
                   placeholderTextColor={theme.colors.text.tertiary}
                   keyboardType="numeric"
@@ -232,11 +236,8 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                     !isValid && styles.continueButtonTextDisabled,
                   ]}
                 >
-                  Continue
+                  Next
                 </Text>
-                <View style={styles.buttonArrow}>
-                  <Text style={styles.buttonArrowText}>→</Text>
-                </View>
               </TouchableOpacity>
             </Animated.View>
           </Animated.View>
@@ -439,7 +440,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '700',
     color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
   },
   continueButtonTextDisabled: {
     color: theme.colors.text.tertiary,

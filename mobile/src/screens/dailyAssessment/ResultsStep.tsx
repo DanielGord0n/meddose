@@ -92,7 +92,7 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
               <Text style={styles.date}>{formatDate(dosageResult.date)}</Text>
             </View>
             <TouchableOpacity style={styles.homeButton} onPress={onHome}>
-              <Text style={styles.homeButtonText}>🏠</Text>
+              <Text style={styles.homeButtonText}>✕</Text>
             </TouchableOpacity>
           </View>
         </View>

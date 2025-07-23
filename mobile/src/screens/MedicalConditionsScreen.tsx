@@ -136,15 +136,6 @@ export const MedicalConditionsScreen: React.FC<MedicalConditionsScreenProps> = (
             </TouchableOpacity>
           </View>
         </View>
-        
-        <TouchableOpacity
-          style={styles.toggleButton}
-          onPress={() => setShowCategories(!showCategories)}
-        >
-          <Text style={styles.toggleText}>
-            {showCategories ? 'Show All' : 'Show by Category'}
-          </Text>
-        </TouchableOpacity>
 
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           {renderConditionsList()}
@@ -182,7 +173,7 @@ export const MedicalConditionsScreen: React.FC<MedicalConditionsScreenProps> = (
           style={styles.nextButton}
           onPress={handleNext}
         >
-          <Text style={styles.nextButtonText}>Continue</Text>
+          <Text style={styles.nextButtonText}>Next</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

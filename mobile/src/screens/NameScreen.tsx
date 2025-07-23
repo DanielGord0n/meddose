@@ -178,6 +178,7 @@ export const NameScreen: React.FC<NameScreenProps> = ({
                 placeholderTextColor={theme.colors.text.tertiary}
                 autoCapitalize="words"
                 autoCorrect={false}
+                autoComplete="off"
                 returnKeyType="next"
                 onSubmitEditing={handleNext}
               />
@@ -222,8 +223,7 @@ export const NameScreen: React.FC<NameScreenProps> = ({
             onPress={handleNext}
             disabled={!isValid}
           >
-            <Text style={styles.nextButtonText}>Continue</Text>
-            <Text style={styles.nextButtonArrow}>→</Text>
+            <Text style={styles.nextButtonText}>Next</Text>
           </TouchableOpacity>
         </View>
       </Animated.View>
