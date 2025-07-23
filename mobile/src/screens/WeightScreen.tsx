@@ -35,7 +35,11 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   onNext,
   onBack,
 }) => {
-  const [currentWeight, setCurrentWeight] = useState(weight || '');
+  const [currentWeight, setCurrentWeight] = useState(() => {
+    if (!weight || weight.trim() === '') return '';
+    const numericWeight = Number(weight);
+    return isNaN(numericWeight) ? '' : String(Math.round(numericWeight));
+  });
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultWeightUnit());
   const [showInfoModal, setShowInfoModal] = useState(false);
   
@@ -70,9 +74,9 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
     if (newUnit !== currentUnit && currentWeight) {
       const parsedWeight = Number(currentWeight);
-      if (!isNaN(parsedWeight)) {
+      if (!isNaN(parsedWeight) && parsedWeight > 0) {
         const convertedWeight = convertWeight(parsedWeight, currentUnit, newUnit);
-        setCurrentWeight(convertedWeight.toFixed(2));
+        setCurrentWeight(String(Math.round(convertedWeight)));
       } else {
         setCurrentWeight('');
       }
@@ -160,7 +164,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                   onChangeText={(text) => {
                     // Only allow integers, no decimals
                     const numericText = text.replace(/[^0-9]/g, '');
-                    setCurrentWeight(numericText);
+                    setCurrentWeight(numericText.replace(/^0+/, '') || '');
                   }}
                   placeholder=""
                   placeholderTextColor={theme.colors.text.tertiary}

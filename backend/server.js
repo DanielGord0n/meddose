@@ -468,7 +468,14 @@ app.post('/api/calculate-dosage', async (req, res) => {
     }
 
     // Construct the prompt for Gemini
-    const prompt = `You are a medical AI assistant specializing in medication dosage recommendations. Based on the following patient data, provide a precise medication dosage recommendation with detailed reasoning and sources.
+    const prompt = `You are a professional medical AI assistant specializing in evidence-based medication dosage recommendations. You must respond with ONLY a valid JSON object - no additional text, explanations, or formatting.
+
+CRITICAL INSTRUCTIONS:
+1. Respond with ONLY a JSON object
+2. Never use underscores in any field values - use spaces instead
+3. If unable to provide a recommendation, set recommendedDose to "Consult Healthcare Provider" and ranges to "N/A"
+4. Be professional, accurate, and conservative in recommendations
+5. Base calculations on established medical guidelines
 
 PATIENT PROFILE:
 - Name: ${userProfile.firstName} ${userProfile.lastName}
@@ -481,7 +488,7 @@ PATIENT PROFILE:
 
 TODAY'S ASSESSMENT:
 - Requested Medication: ${assessmentData.selectedMedication}
-- Has Valid Prescription: ${assessmentData.hasValidPrescription || 'Not specified'}
+- Has Valid Prescription: ${assessmentData.hasValidPrescription === 'otc' ? 'Over-the-counter medication (no prescription required)' : assessmentData.hasValidPrescription || 'Not specified'}
 - Prescribed Dosage: ${assessmentData.prescribedDosage || 'Not specified'}
 - Previously Taken This/Similar Medication: ${assessmentData.previouslyTakenMedication || 'Not specified'}
 - Previous Medication Name: ${assessmentData.previousMedicationName || 'Not specified'}
@@ -496,18 +503,39 @@ TODAY'S ASSESSMENT:
 - Current Symptoms: ${assessmentData.symptoms?.join(', ') || 'None'}
 - Additional Information: ${assessmentData.additionalInformation || 'None provided'}
 
-Please provide a JSON response with the following structure:
+Required JSON Response Format:
 {
-  "recommendedDose": "X.X - Y.Y mg",
-  "lowRange": "X.X",
-  "highRange": "Y.Y",
-  "reasoning": "Detailed explanation of how you calculated this dosage based on the patient's specific factors",
-  "considerations": ["List of key factors that influenced the recommendation"],
-  "sources": ["List of medical literature or guidelines referenced"],
+  "recommendedDose": "X - Y mg" OR "Consult Healthcare Provider",
+  "lowRange": "X" OR "N/A",
+  "highRange": "Y" OR "N/A", 
+  "reasoning": "Professional explanation of dosage calculation considering patient factors, contraindications, and safety",
+  "calculations": "Show detailed mathematical work: Step 1: [calculation], Step 2: [calculation], Final: [result]",
+  "considerations": ["Key factor 1", "Key factor 2", "Key factor 3"],
+  "sources": ["Medical guideline 1", "Clinical reference 2", "Pharmacology source 3"],
   "date": "${new Date().toISOString().split('T')[0]}"
 }
 
-IMPORTANT: Base your recommendation on established medical guidelines, consider drug interactions, contraindications, and individual patient factors. Be conservative and emphasize the need for healthcare provider consultation.`;
+DOSAGE CALCULATION GUIDELINES:
+- For OTC medications (hasValidPrescription = 'otc'): Provide standard safe dosages based on medical guidelines
+- For Acetaminophen: Adults 325-1000mg every 4-6 hours, max 4000mg/24hr, adjust for weight <50kg
+- For Ibuprofen: Adults 200-800mg every 6-8 hours, max 3200mg/24hr, avoid if kidney/heart issues
+- For Semaglutide with valid prescription: Provide evidence-based dosing recommendations considering patient factors
+- For other prescription medications WITH valid prescription: Provide dosage recommendations based on medical guidelines
+- For prescription medications WITHOUT valid prescription: Recommend healthcare consultation
+- Always show detailed mathematical calculations in the "calculations" field
+- Consider drug interactions, medical conditions, age, weight, and previous responses
+- Be evidence-based but practical - this is a medical dosing application
+- Only recommend healthcare consultation if there are genuine safety concerns or missing critical information
+
+SEMAGLUTIDE SPECIFIC GUIDELINES:
+- Standard starting dose: 0.25mg weekly for 4 weeks, then 0.5mg weekly
+- Maintenance range: 0.5mg to 2.4mg weekly depending on indication and tolerance
+- For diabetes: Usually 0.5-1mg weekly maintenance
+- For weight management: Can go up to 2.4mg weekly
+- Consider patient's prescribed dose, previous experience, and current symptoms
+- Provide specific recommendations within established ranges
+
+Respond with ONLY the JSON object:`;
 
     // Call Gemini API
     const geminiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
@@ -563,20 +591,53 @@ IMPORTANT: Base your recommendation on established medical guidelines, consider 
     // Parse the JSON response from Gemini
     let dosageResult;
     try {
-      // Extract JSON from the response (in case there's additional text)
-      const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
-      const jsonString = jsonMatch ? jsonMatch[0] : aiResponse;
+      // Clean the response to extract JSON
+      let cleanResponse = aiResponse.trim();
+      
+      // Remove any markdown formatting
+      if (cleanResponse.startsWith('```json')) {
+        cleanResponse = cleanResponse.replace(/```json\s*/, '').replace(/```\s*$/, '');
+      } else if (cleanResponse.startsWith('```')) {
+        cleanResponse = cleanResponse.replace(/```\s*/, '').replace(/```\s*$/, '');
+      }
+      
+      // Extract JSON object
+      const jsonMatch = cleanResponse.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : cleanResponse;
+      
       dosageResult = JSON.parse(jsonString);
+      
+      // Clean up any underscores in the parsed result
+      if (dosageResult.reasoning) {
+        dosageResult.reasoning = dosageResult.reasoning.replace(/_/g, ' ');
+      }
+      if (dosageResult.considerations && Array.isArray(dosageResult.considerations)) {
+        dosageResult.considerations = dosageResult.considerations.map(item => 
+          typeof item === 'string' ? item.replace(/_/g, ' ') : item
+        );
+      }
+      if (dosageResult.sources && Array.isArray(dosageResult.sources)) {
+        dosageResult.sources = dosageResult.sources.map(item => 
+          typeof item === 'string' ? item.replace(/_/g, ' ') : item
+        );
+      }
+      
     } catch (parseError) {
       console.error('Failed to parse AI response:', parseError);
-      // Fallback response if parsing fails
+      console.error('Raw AI response:', aiResponse);
+      
+      // Professional fallback response
       dosageResult = {
-        recommendedDose: "Please consult healthcare provider",
+        recommendedDose: "Consult Healthcare Provider",
         lowRange: "N/A",
         highRange: "N/A",
-        reasoning: "Unable to calculate dosage. Please consult with your healthcare provider for personalized medication advice.",
-        considerations: ["Individual assessment required", "Multiple factors to consider"],
-        sources: ["Consult your healthcare provider"],
+        reasoning: "Unable to process dosage calculation due to parsing error. Professional medical consultation is recommended for accurate dosing guidance tailored to your specific medical profile and current health status.",
+        considerations: [
+          "Individual medical assessment required",
+          "Multiple patient factors need professional evaluation", 
+          "Safety verification needed"
+        ],
+        sources: ["Consult your healthcare provider", "FDA medication guidelines", "Clinical pharmacology references"],
         date: new Date().toISOString().split('T')[0]
       };
     }

@@ -799,7 +799,6 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
               // Save the assessment results to history (only for new assessments)
               if (!selectedHistoryAssessment) {
                 saveAssessmentToHistory(results);
-                console.log('Assessment completed and saved to history:', results);
               }
               navigateTo('dashboard');
             }}

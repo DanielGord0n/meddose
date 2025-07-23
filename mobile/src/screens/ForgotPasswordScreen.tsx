@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, SafeAreaView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, SafeAreaView, Image } from 'react-native';
 import { theme } from '../styles/theme';
 import { authAPI } from '../utils/auth';
 
@@ -36,7 +36,10 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ onCo
   return (
     <SafeAreaView style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={onBack}>
-        <Text style={styles.backButtonText}>{'< Back'}</Text>
+        <Image
+          source={require('../../assets/images/chevron-left-5-1-4.png')}
+          style={styles.backIcon}
+        />
       </TouchableOpacity>
       <View style={styles.content}>
         <Text style={styles.title}>Forgot Password</Text>
@@ -64,12 +67,20 @@ const styles = StyleSheet.create({
     padding: theme.spacing[6],
   },
   backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.borderRadius.base,
+    backgroundColor: theme.colors.backgroundLight,
+    justifyContent: 'center',
+    alignItems: 'center',
     marginTop: theme.spacing[2],
     marginBottom: theme.spacing[2],
+    ...theme.shadows.sm,
   },
-  backButtonText: {
-    color: theme.colors.primary,
-    fontSize: theme.typography.fontSize.base,
+  backIcon: {
+    width: 20,
+    height: 20,
+    tintColor: theme.colors.text.primary,
   },
   content: {
     flex: 1,

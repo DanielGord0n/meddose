@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
   StyleSheet,
   SafeAreaView,
+  ScrollView,
   TextInput,
+  Image,
 } from 'react-native';
 import { commonMedications, getMedicationsByCategory } from '../../lib/medications';
 
@@ -119,7 +120,10 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Text style={styles.backText}>← Back</Text>
+          <Image
+            source={require('../../assets/images/chevron-left-5-1-4.png')}
+            style={styles.backIcon}
+          />
         </TouchableOpacity>
         <Text style={styles.title}>Current Medication</Text>
         <View style={styles.placeholder} />
@@ -227,12 +231,25 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e9ecef',
   },
   backButton: {
-    padding: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: '#f8f9fa',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  backText: {
-    fontSize: 16,
-    color: '#3ba99c',
-    fontWeight: '600',
+  backIcon: {
+    width: 20,
+    height: 20,
+    tintColor: '#2d3748',
   },
   title: {
     fontSize: 18,
