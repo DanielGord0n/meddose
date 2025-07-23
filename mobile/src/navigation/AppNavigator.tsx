@@ -209,6 +209,21 @@ export const AppNavigator: React.FC = () => {
     if (valid && user) {
       setCurrentUser(user);
       setIsAuthenticated(true);
+      // Populate formData with user data to pass isSignupComplete()
+      setFormData(prev => ({
+        ...prev,
+        firstName: user.firstName,
+        lastName: user.lastName || '',
+        biologicalSex: user.biologicalSex,
+        birthYear: user.birthYear,
+        weight: user.weight,
+        weightUnit: user.weightUnit,
+        height: user.height,
+        heightUnit: user.heightUnit,
+        medicalConditions: user.medicalConditions,
+        medications: user.medications,
+        email: user.email,
+      }));
       setCurrentScreen('dashboard');
       return;
     } else {
@@ -235,11 +250,28 @@ export const AppNavigator: React.FC = () => {
 
   const handleLoginSuccess = async (authResponse: any) => {
     try {
+      // Clear previous user data before setting new user
+      clearUserData();
+      
       await storage.setToken(authResponse.token);
       await storage.setUserData(authResponse.user);
       setCurrentUser(authResponse.user);
       setIsAuthenticated(true);
       // Populate formData with user data to pass isSignupComplete()
+      setFormData(prev => ({
+        ...prev,
+        firstName: authResponse.user.firstName,
+        lastName: authResponse.user.lastName || '',
+        biologicalSex: authResponse.user.biologicalSex,
+        birthYear: authResponse.user.birthYear,
+        weight: authResponse.user.weight,
+        weightUnit: authResponse.user.weightUnit,
+        height: authResponse.user.height,
+        heightUnit: authResponse.user.heightUnit,
+        medicalConditions: authResponse.user.medicalConditions,
+        medications: authResponse.user.medications,
+        email: authResponse.user.email,
+      }));
       setFormData(prev => ({
         ...prev,
         firstName: authResponse.user.firstName || '',
@@ -339,12 +371,46 @@ export const AppNavigator: React.FC = () => {
     }
   };
 
+  // Clear user-specific data when switching accounts
+  const clearUserData = () => {
+    // Clear assessment history
+    setAssessmentHistory([]);
+    
+    // Clear selected historical assessment
+    setSelectedHistoryAssessment(null);
+    
+    // Reset form data to completely empty defaults to prevent auto-fill
+    setFormData({
+      firstName: '',
+      lastName: '',
+      biologicalSex: '',
+      birthYear: String(getDefaultBirthYear()),
+      weight: '',
+      weightUnit: getDefaultWeightUnit() as 'kg' | 'lbs',
+      height: '',
+      heightUnit: getDefaultHeightUnit() as 'cm' | 'ft',
+      medicalConditions: [],
+      medications: [],
+      email: '',
+      password: '',
+    });
+    
+    // Force clear any cached form state
+    setIsEditMode(false);
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+  };
+
   const handleLogout = async () => {
     try {
       await storage.clearAll();
       setCurrentUser(null);
       setIsAuthenticated(false);
       setCurrentScreen('splash');
+      
+      // Clear all user-specific data
+      clearUserData();
+      
     } catch (error) {
       if (error instanceof Error) {
         console.error('Logout error:', error.message);
@@ -353,6 +419,25 @@ export const AppNavigator: React.FC = () => {
       }
     }
   };
+
+  // Ensure clean state on app start
+  useEffect(() => {
+    const initializeApp = async () => {
+      try {
+        const token = await storage.getToken();
+        if (!token) {
+          // No token means fresh start - ensure clean state
+          clearUserData();
+        }
+      } catch (error) {
+        console.error('Error checking app state:', error);
+        // On error, ensure clean state
+        clearUserData();
+      }
+    };
+    
+    initializeApp();
+  }, []);
 
   const renderScreen = () => {
     switch (currentScreen) {
@@ -494,11 +579,30 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                   email: formData.email,
                   password: formData.password,
                 });
+                
+                // Clear previous user data before setting new user
+                clearUserData();
+                
                 await storage.setToken(loginRes.token);
                 await storage.setUserData(loginRes.user);
                 setCurrentUser(loginRes.user);
                 setIsAuthenticated(true);
-                navigateTo('name');
+                // Populate formData with user data to pass isSignupComplete()
+                setFormData(prev => ({
+                  ...prev,
+                  firstName: loginRes.user.firstName,
+                  lastName: loginRes.user.lastName || '',
+                  biologicalSex: loginRes.user.biologicalSex,
+                  birthYear: loginRes.user.birthYear,
+                  weight: loginRes.user.weight,
+                  weightUnit: loginRes.user.weightUnit,
+                  height: loginRes.user.height,
+                  heightUnit: loginRes.user.heightUnit,
+                  medicalConditions: loginRes.user.medicalConditions,
+                  medications: loginRes.user.medications,
+                  email: loginRes.user.email,
+                }));
+                navigateTo('terms');
               } catch (err) {
                 if (err instanceof Error) {
                   Alert.alert('Login after verification failed', err.message || 'Please try again.');
@@ -695,7 +799,6 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
               // Save the assessment results to history (only for new assessments)
               if (!selectedHistoryAssessment) {
                 saveAssessmentToHistory(results);
-                console.log('Assessment completed and saved to history:', results);
               }
               navigateTo('dashboard');
             }}

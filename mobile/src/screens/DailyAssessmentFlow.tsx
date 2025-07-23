@@ -11,6 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { theme } from '../styles/theme';
+import { isOverTheCounterMedication } from '../../lib/medications';
 import { MedicationsScreen } from './MedicationsScreen';
 import { MoodScreen } from './MoodScreen';
 import { SymptomsScreen } from './SymptomsScreen';
@@ -65,7 +66,35 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
   onBack,
   historicalAssessment,
 }) => {
-  const steps = [
+  // Helper function to get steps based on medication type
+  const getStepsForMedication = (medicationName: string) => {
+    const baseSteps = ['medicationSelection'];
+    
+    if (medicationName && !isOverTheCounterMedication(medicationName)) {
+      // Prescription medication - include prescription-related steps
+      baseSteps.push('validPrescription', 'prescribedDosage');
+    }
+    
+    // Common steps for all medications
+    baseSteps.push(
+      'previouslyTaken',
+      'sideEffects',
+      'mood', 
+      'recentMedication',
+      'medications', // Always included, but conditionally rendered
+      'eating',
+      'activity',
+      'sleep',
+      'symptoms',
+      'additionalInfo',
+      'loading',
+      'results'
+    );
+    
+    return baseSteps;
+  };
+
+  const [steps, setSteps] = useState([
     'medicationSelection',
     'validPrescription',
     'prescribedDosage',
@@ -81,7 +110,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     'additionalInfo',
     'loading',
     'results'
-  ];
+  ]);
 
   // If viewing historical assessment, start directly at results
   const [currentStep, setCurrentStep] = useState(historicalAssessment ? steps.length - 1 : 0);
@@ -102,26 +131,37 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     symptoms: [],
     additionalInformation: '',
   });
+
+  // Update steps when medication changes
+  useEffect(() => {
+    if (assessmentData.selectedMedication) {
+      const newSteps = getStepsForMedication(assessmentData.selectedMedication);
+      setSteps(newSteps);
+      
+      // If current step is no longer valid (e.g., OTC medication skipping prescription steps)
+      const currentStepName = steps[currentStep];
+      if (!newSteps.includes(currentStepName)) {
+        // Find the next valid step
+        const currentStepInNewFlow = newSteps.findIndex(step => 
+          newSteps.indexOf(step) > newSteps.indexOf('medicationSelection')
+        );
+        if (currentStepInNewFlow !== -1) {
+          setCurrentStep(Math.max(1, currentStepInNewFlow)); // At least step 1 (after medication selection)
+        }
+      }
+    }
+  }, [assessmentData.selectedMedication]);
   const [dosageResult, setDosageResult] = useState<any>(
     historicalAssessment?.dosageResult || null
   );
   const [isLoading, setIsLoading] = useState(false);
-  const [hasAutoSaved, setHasAutoSaved] = useState(false);
-
-  // Auto save to history when reaching results step (not historical)
-  useEffect(() => {
-    if (currentStep === steps.length - 1 && dosageResult && !historicalAssessment && !hasAutoSaved) {
-      // Automatically save to history
-      onComplete({ ...dosageResult, assessmentData, userProfile });
-      setHasAutoSaved(true);
-    }
-  }, [currentStep, dosageResult, historicalAssessment, hasAutoSaved]);
 
   // Handle step adjustments when conditions change
   useEffect(() => {
     const currentStepName = steps[currentStep];
     
     // If we're on prescribed dosage step but user said "no" to valid prescription, skip to previously taken
+    // (Note: OTC medications will have hasValidPrescription = 'otc' so they won't skip)
     if (currentStepName === 'prescribedDosage' && assessmentData.hasValidPrescription === 'no') {
       const nextStepIndex = steps.indexOf('previouslyTaken');
       setCurrentStep(nextStepIndex);
@@ -234,6 +274,15 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     let displayStepNumber = currentStep + 1;
     let totalDisplaySteps = steps.length - 2; // Exclude loading and results
     
+    // If OTC medication, subtract prescription steps from display
+    if (assessmentData.selectedMedication && isOverTheCounterMedication(assessmentData.selectedMedication)) {
+      totalDisplaySteps = totalDisplaySteps - 2; // Remove validPrescription and prescribedDosage steps
+      // Adjust current step number if we're past where prescription steps would have been
+      if (currentStep >= steps.indexOf('previouslyTaken')) {
+        displayStepNumber = displayStepNumber - 2; // Account for skipped prescription steps
+      }
+    }
+    
     // If user said "no" to recent medications, adjust step numbers
     if (assessmentData.recentMedication === 'no') {
       totalDisplaySteps = totalDisplaySteps - 1; // Remove medications from total
@@ -249,7 +298,27 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             selectedValue={assessmentData.selectedMedication}
             onNext={(medication: string) => {
               updateAssessmentData('selectedMedication', medication);
-              handleNext();
+              
+              // Check if this is an OTC medication
+              if (isOverTheCounterMedication(medication)) {
+                // For OTC medications, update steps to skip prescription-related steps
+                const newSteps = getStepsForMedication(medication);
+                setSteps(newSteps);
+                
+                // Set hasValidPrescription to 'otc' for OTC medications
+                setAssessmentData(prev => ({
+                  ...prev,
+                  selectedMedication: medication,
+                  hasValidPrescription: 'otc'
+                }));
+                
+                // Move to the first non-prescription step (previouslyTaken)
+                const nextStepIndex = newSteps.indexOf('previouslyTaken');
+                setCurrentStep(nextStepIndex);
+              } else {
+                // For prescription medications, proceed normally
+                handleNext();
+              }
             }}
             onBack={handleBack}
             stepNumber={displayStepNumber}
@@ -269,7 +338,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
           />
         );
       case 'prescribedDosage':
-        // Skip if user doesn't have prescription
+        // Skip if user doesn't have prescription (but not for OTC medications)
         if (assessmentData.hasValidPrescription === 'no') {
           const nextStepIndex = steps.indexOf('previouslyTaken');
           setCurrentStep(nextStepIndex);
@@ -438,8 +507,8 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                 // For historical assessments, just go back
                 onBack();
               } else {
-                // For new assessments, go back to dashboard
-                onBack();
+                // For new assessments, save to history then go back to dashboard
+                onComplete({ ...dosageResult, assessmentData, userProfile });
               }
             }}
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
@@ -450,8 +519,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
                   additionalInformation: assessmentData.additionalInformation + '\n\nAdditional Information: ' + additionalInfo
                 }, userProfile);
                 setDosageResult(updatedResult);
-                // Reset auto-save flag so updated results can be saved again
-                setHasAutoSaved(false);
               } catch (error) {
                 throw error;
               } finally {
@@ -460,7 +527,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             }}
             onStartOver={() => {
               setCurrentStep(0);
-              setHasAutoSaved(false);
               setAssessmentData({
                 selectedMedication: '',
                 hasValidPrescription: '',

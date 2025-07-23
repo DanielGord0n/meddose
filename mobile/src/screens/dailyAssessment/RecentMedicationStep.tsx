@@ -156,9 +156,6 @@ export const RecentMedicationStep: React.FC<RecentMedicationStepProps> = ({
             >
               Next
             </Text>
-            <View style={styles.buttonArrow}>
-              <Text style={styles.buttonArrowText}>→</Text>
-            </View>
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>

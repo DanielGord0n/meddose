@@ -33,7 +33,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
   const years = generateBirthYears();
   const [selectedYear, setSelectedYear] = useState((value || getDefaultBirthYear()).toString());
   const [showInfoModal, setShowInfoModal] = useState(false);
-  const [hasSelectedYear, setHasSelectedYear] = useState(false);
+  const [hasSelectedYear, setHasSelectedYear] = useState(true);
   const scrollViewRef = useRef<ScrollView>(null);
   const scrollTimeout = useRef<NodeJS.Timeout | null>(null);
   const isAutoScrolling = useRef(false);
@@ -169,11 +169,6 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
     }
   };
 
-  const getDisplayAge = () => {
-    const age = getAgeFromBirthYear(selectedYear);
-    return age > 0 ? ` (${age} years old)` : '';
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       <Animated.View
@@ -223,7 +218,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
           {selectedYear && (
             <View style={styles.selectedInfo}>
               <Text style={styles.selectedYearText}>
-                {selectedYear}{getDisplayAge()}
+                {selectedYear}
               </Text>
             </View>
           )}
@@ -330,24 +325,6 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
                     >
                       {year}
                     </Animated.Text>
-                    <Animated.Text
-                      style={[
-                        styles.ageHint,
-                        {
-                          opacity: scrollY.interpolate({
-                            inputRange: [
-                              (index - 0.5) * ITEM_HEIGHT,
-                              index * ITEM_HEIGHT,
-                              (index + 0.5) * ITEM_HEIGHT,
-                            ],
-                            outputRange: [0, 1, 0],
-                            extrapolate: 'clamp',
-                          }),
-                        },
-                      ]}
-                    >
-                      {getAgeFromBirthYear(year)} years old
-                    </Animated.Text>
                   </Animated.View>
                 </TouchableOpacity>
               );
@@ -381,11 +358,8 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
                   !isValid && styles.continueButtonTextDisabled,
                 ]}
               >
-                Continue
+                Next
               </Text>
-              <View style={styles.buttonArrow}>
-                <Text style={styles.buttonArrowText}>→</Text>
-              </View>
             </TouchableOpacity>
           </Animated.View>
         )}
@@ -582,7 +556,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '700',
     color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
   },
   continueButtonTextDisabled: {
     color: theme.colors.text.tertiary,

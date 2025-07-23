@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   Animated,
   Dimensions,
+  ScrollView,
 } from 'react-native';
 import { theme } from '../styles/theme';
 
@@ -71,7 +72,12 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({ onNext, onLogin }) => 
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
+      <ScrollView 
+        style={styles.scrollContainer}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Header Section */}
         <Animated.View
           style={[
@@ -175,7 +181,7 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({ onNext, onLogin }) => 
           <View style={[styles.decorativeShape, styles.shape2]} />
           <View style={[styles.decorativeShape, styles.shape3]} />
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -185,8 +191,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  content: {
+  scrollContainer: {
     flex: 1,
+  },
+  content: {
+    flexGrow: 1,
     paddingHorizontal: theme.spacing[6],
   },
   headerSection: {

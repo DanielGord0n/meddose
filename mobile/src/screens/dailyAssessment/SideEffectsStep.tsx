@@ -64,7 +64,7 @@ export const SideEffectsStep: React.FC<SideEffectsStepProps> = ({
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
           <Image
-            source={require('../../../assets/images/chevron-left-2-2-1.png')}
+            source={require('../../../assets/images/chevron-left-5-1-4.png')}
             style={styles.backIcon}
           />
         </TouchableOpacity>
@@ -128,7 +128,7 @@ export const SideEffectsStep: React.FC<SideEffectsStepProps> = ({
               !canProceed() && styles.disabledButtonText,
             ]}
           >
-            Continue
+            Next
           </Text>
         </TouchableOpacity>
       </View>

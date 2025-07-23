@@ -103,7 +103,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
           <View style={styles.header}>
             <TouchableOpacity style={styles.backButton} onPress={onBack}>
               <Image
-                source={require('../../assets/images/chevron-left-2-2-1.png')}
+                source={require('../../assets/images/chevron-left-5-1-4.png')}
                 style={styles.backIcon}
               />
             </TouchableOpacity>
@@ -131,6 +131,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                   placeholderTextColor="#aaa"
                 />
               </View>
@@ -144,6 +147,9 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                     onChangeText={setPassword}
                     placeholder="Enter your password"
                     secureTextEntry={!showPassword}
+                    autoComplete="off"
+                    textContentType="none"
+                    importantForAutofill="no"
                     placeholderTextColor="#aaa"
                   />
                   <TouchableOpacity

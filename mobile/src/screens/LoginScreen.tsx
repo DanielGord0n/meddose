@@ -55,7 +55,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
           <Image
-            source={require('../../assets/images/chevron-left-2-2-1.png')}
+            source={require('../../assets/images/chevron-left-5-1-4.png')}
             style={styles.backIcon}
           />
         </TouchableOpacity>

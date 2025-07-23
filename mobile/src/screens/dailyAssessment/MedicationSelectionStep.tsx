@@ -52,37 +52,42 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
     }
   };
 
-  const renderCategorySection = (categoryName: string, medications: string[]) => (
-    <View key={categoryName} style={styles.categorySection}>
-      <Text style={styles.categoryTitle}>{categoryName}</Text>
-      <View style={styles.medicationsGrid}>
-        {medications.map((medication) => (
-          <TouchableOpacity
-            key={medication}
-            style={[
-              styles.medicationButton,
-              selectedMedication === medication && styles.selectedMedicationButton,
-            ]}
-            onPress={() => handleMedicationSelect(medication)}
-          >
-            <Text
+  const renderCategorySection = (categoryName: string, medications: string[]) => {
+    // Skip rendering 'Other' category as it's now handled separately
+    if (categoryName === 'Other') return null;
+    
+    return (
+      <View key={categoryName} style={styles.categorySection}>
+        <Text style={styles.categoryTitle}>{categoryName}</Text>
+        <View style={styles.medicationsGrid}>
+          {medications.map((medication) => (
+            <TouchableOpacity
+              key={medication}
               style={[
-                styles.medicationText,
-                selectedMedication === medication && styles.selectedMedicationText,
+                styles.medicationButton,
+                selectedMedication === medication && styles.selectedMedicationButton,
               ]}
+              onPress={() => handleMedicationSelect(medication)}
             >
-              {medication}
-            </Text>
-            {selectedMedication === medication && (
-              <View style={styles.checkmark}>
-                <Text style={styles.checkmarkText}>✓</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[
+                  styles.medicationText,
+                  selectedMedication === medication && styles.selectedMedicationText,
+                ]}
+              >
+                {medication}
+              </Text>
+              {selectedMedication === medication && (
+                <View style={styles.checkmark}>
+                  <Text style={styles.checkmarkText}>✓</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -139,20 +144,22 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
         ) : (
           <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
             <View style={styles.categoriesContainer}>
+              {/* Custom medication option at the top */}
+              <View style={styles.categorySection}>
+                <TouchableOpacity
+                  style={[
+                    styles.medicationButton,
+                    styles.customMedicationButton
+                  ]}
+                  onPress={() => setShowCustomInput(true)}
+                >
+                  <Text style={[styles.medicationText, styles.customMedicationText]}>Enter custom medication...</Text>
+                </TouchableOpacity>
+              </View>
+
               {Object.entries(medicationsByCategory).map(([category, medications]) =>
                 renderCategorySection(category, medications)
               )}
-
-              {/* Custom medication option */}
-              <View style={styles.categorySection}>
-                <Text style={styles.categoryTitle}>Other</Text>
-                <TouchableOpacity
-                  style={styles.medicationButton}
-                  onPress={() => setShowCustomInput(true)}
-                >
-                  <Text style={styles.medicationText}>Enter custom medication...</Text>
-                </TouchableOpacity>
-              </View>
             </View>
           </ScrollView>
         )}
@@ -364,5 +371,15 @@ const styles = StyleSheet.create({
   },
   disabledButtonText: {
     color: theme.colors.text.tertiary,
+  },
+  customMedicationButton: {
+    backgroundColor: theme.colors.backgroundLight,
+    borderColor: theme.colors.primary,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+  },
+  customMedicationText: {
+    color: theme.colors.primary,
+    fontWeight: '600',
   },
 });

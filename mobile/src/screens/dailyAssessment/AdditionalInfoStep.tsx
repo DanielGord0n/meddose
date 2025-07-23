@@ -33,7 +33,7 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={onBack}>
           <Image
-            source={require('../../../assets/images/chevron-left-2-2-1.png')}
+            source={require('../../../assets/images/chevron-left-5-1-4.png')}
             style={styles.backIcon}
           />
         </TouchableOpacity>
@@ -83,16 +83,7 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
             onPress={handleNext}
           >
             <Text style={styles.nextButtonText}>
-              Continue to Assessment
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.skipButton}
-            onPress={() => onNext('')}
-          >
-            <Text style={styles.skipButtonText}>
-              Skip (No additional information)
+              Next
             </Text>
           </TouchableOpacity>
         </View>
@@ -201,19 +192,5 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '600',
     color: '#ffffff',
-  },
-  skipButton: {
-    backgroundColor: 'transparent',
-    paddingVertical: theme.spacing[4],
-    paddingHorizontal: theme.spacing[8],
-    borderRadius: theme.borderRadius.xl,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: theme.colors.border.light,
-  },
-  skipButtonText: {
-    fontSize: theme.typography.fontSize.base,
-    fontWeight: '600',
-    color: theme.colors.text.secondary,
   },
 });

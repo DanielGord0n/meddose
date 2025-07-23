@@ -178,11 +178,8 @@ export const SexScreen: React.FC<SexScreenProps> = ({
                 !isValid && styles.continueButtonTextDisabled,
               ]}
             >
-              Continue
+              Next
             </Text>
-            <View style={styles.buttonArrow}>
-              <Text style={styles.buttonArrowText}>→</Text>
-            </View>
           </TouchableOpacity>
         </Animated.View>
       </Animated.View>
@@ -347,7 +344,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '700',
     color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
   },
   continueButtonTextDisabled: {
     color: theme.colors.text.tertiary,

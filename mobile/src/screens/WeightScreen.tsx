@@ -35,7 +35,11 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   onNext,
   onBack,
 }) => {
-  const [currentWeight, setCurrentWeight] = useState(weight || '');
+  const [currentWeight, setCurrentWeight] = useState(() => {
+    if (!weight || weight.trim() === '') return '';
+    const numericWeight = Number(weight);
+    return isNaN(numericWeight) ? '' : String(Math.round(numericWeight));
+  });
   const [currentUnit, setCurrentUnit] = useState(unit || getDefaultWeightUnit());
   const [showInfoModal, setShowInfoModal] = useState(false);
   
@@ -70,9 +74,9 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
   const handleUnitChange = (newUnit: 'kg' | 'lbs') => {
     if (newUnit !== currentUnit && currentWeight) {
       const parsedWeight = Number(currentWeight);
-      if (!isNaN(parsedWeight)) {
+      if (!isNaN(parsedWeight) && parsedWeight > 0) {
         const convertedWeight = convertWeight(parsedWeight, currentUnit, newUnit);
-        setCurrentWeight(convertedWeight.toFixed(2));
+        setCurrentWeight(String(Math.round(convertedWeight)));
       } else {
         setCurrentWeight('');
       }
@@ -157,7 +161,11 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                 <TextInput
                   style={styles.weightInput}
                   value={currentWeight}
-                  onChangeText={setCurrentWeight}
+                  onChangeText={(text) => {
+                    // Only allow integers, no decimals
+                    const numericText = text.replace(/[^0-9]/g, '');
+                    setCurrentWeight(numericText.replace(/^0+/, '') || '');
+                  }}
                   placeholder=""
                   placeholderTextColor={theme.colors.text.tertiary}
                   keyboardType="numeric"
@@ -232,11 +240,8 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                     !isValid && styles.continueButtonTextDisabled,
                   ]}
                 >
-                  Continue
+                  Next
                 </Text>
-                <View style={styles.buttonArrow}>
-                  <Text style={styles.buttonArrowText}>→</Text>
-                </View>
               </TouchableOpacity>
             </Animated.View>
           </Animated.View>
@@ -439,7 +444,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.lg,
     fontWeight: '700',
     color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
   },
   continueButtonTextDisabled: {
     color: theme.colors.text.tertiary,

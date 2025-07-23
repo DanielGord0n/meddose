@@ -88,7 +88,7 @@ export const SymptomsStep: React.FC<SymptomsStepProps> = ({ value, onNext, onBac
           style={styles.continueButton}
           onPress={() => onNext(selectedSymptoms)}
         >
-          <Text style={styles.continueButtonText}>Save & Continue</Text>
+          <Text style={styles.continueButtonText}>Next</Text>
         </TouchableOpacity>
       </Animated.View>
     </SafeAreaView>
