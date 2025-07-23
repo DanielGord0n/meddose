@@ -4,9 +4,12 @@
     "slug": "aptamer-therapeutic",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
     "platforms": ["ios", "android", "web"],
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./assets/images/aptamer-logo-removebg-preview-1.png",
+      "resizeMode": "contain",
       "backgroundColor": "#1a365d"
     },
     "assetBundlePatterns": ["**/*"],
@@ -15,7 +18,11 @@
       "bundleIdentifier": "com.aptamer.therapeutic"
     },
     "android": {
-      "package": "com.aptamer.therapeutic"
+      "package": "com.aptamer.therapeutic",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#1a365d"
+      }
     },
     "extra": {
       "apiUrl": "http://192.168.2.148:3000/api"
