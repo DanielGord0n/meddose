@@ -10,7 +10,7 @@ import {
   Keyboard,
   Image,
 } from 'react-native';
-import { validateName, capitalizeName } from '../../lib/smartDefaults';
+import { validateName, capitalizeName } from '../lib/smartDefaults';
 import { theme, globalStyles } from '../styles/theme';
 
 interface NameScreenProps {

@@ -49,7 +49,6 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 
   const renderHistoryItem = ({ item }: { item: AssessmentHistory }) => {
     const dateInfo = formatDate(item.date);
-    
     return (
       <TouchableOpacity 
         style={styles.historyItem}
@@ -60,12 +59,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           <Text style={styles.dateDay}>{dateInfo.day}</Text>
           <Text style={styles.dateTime}>{item.time}</Text>
         </View>
-        
         <View style={styles.medicationInfo}>
           <Text style={styles.medicationName}>{item.medication}</Text>
           <Text style={styles.dosageText}>{item.dosage}</Text>
         </View>
-        
         <View style={styles.chevronContainer}>
           <Text style={styles.chevron}>›</Text>
         </View>

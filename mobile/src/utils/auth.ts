@@ -1,8 +1,8 @@
 // API utilities for authentication
 // iOS Simulator: Use localhost or 127.0.0.1
-// Android Emulator: Use 10.0.2.2 
+// Android Emulator: Use 10.0.2.2:YOUR_PORT_NUMBER (e.g., 5000)
 // Physical Device: Use your local IP (192.168.x.x)
-const API_BASE_URL = 'http://localhost:3001/api'; // For iOS Simulator
+const API_BASE_URL = 'http://10.0.2.2:5000/api';      
 
 export interface User {
   _id: string;
@@ -69,6 +69,26 @@ class AuthAPI {
       return data;
     } catch (error) {
       console.error('Verify signup API error:', error);
+      throw error;
+    }
+  }
+
+  async resendVerificationCode(email: string): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/resend-verification-code`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to resend verification code');
+      }
+      return data;
+    } catch (error) {
+      console.error('Resend verification code API error:', error);
       throw error;
     }
   }

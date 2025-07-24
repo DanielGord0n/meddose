@@ -10,7 +10,7 @@ import {
   TextInput,
 } from 'react-native';
 import { theme } from '../../styles/theme';
-import { getMedicationsByCategory } from '../../../lib/medications';
+import { getMedicationsByCategory } from '../../lib/medications';
 
 interface MedicationSelectionStepProps {
   selectedValue: string;

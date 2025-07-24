@@ -19,7 +19,7 @@ import {
   getDefaultWeightUnit,
   validateWeight,
   getWeightValidationMessage,
-} from '../../lib/smartDefaults';
+} from '../lib/smartDefaults';
 import { convertWeight } from '../utils/conversions';
 
 interface WeightScreenProps {

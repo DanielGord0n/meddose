@@ -1,3 +1,4 @@
+const { logAuditEvent } = require('./utils/auditLogger');
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -6,6 +7,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const validator = require('validator');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config({ path: '../.env' });
 
 const app = express();
@@ -24,6 +26,13 @@ app.use(helmet());
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+// Rate limiting for auth endpoints (HIPAA/abuse protection)
+app.use('/api/auth/', rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // limit each IP to 20 requests per windowMs
+  message: 'Too many requests from this IP, please try again later.'
+}));
 
 // MongoDB connection
 mongoose.connect(process.env.MONGO_URI, {
@@ -96,6 +105,7 @@ const userSchema = new mongoose.Schema({
 });
 
 const User = mongoose.model('User', userSchema);
+const AssessmentHistory = require('./models/AssessmentHistory');
 
 // Middleware to verify JWT token
 const authenticateToken = (req, res, next) => {
@@ -128,6 +138,9 @@ const transporter = nodemailer.createTransport({
 
 // In-memory store for pending verifications
 const pendingVerifications = {};
+
+// Import the audit logger
+// (already imported above, duplicate removed)
 
 // Sign up with email verification (doesnt create user until its verified 
 app.post('/api/auth/signup', async (req, res) => {
@@ -186,8 +199,15 @@ app.post('/api/auth/signup', async (req, res) => {
       `,
     });
     console.log('Verification email sent to', email);
-    // Audit log
-    console.log(`[AUDIT] Signup verification email sent to ${email} at ${new Date().toISOString()}`);
+    // Audit log to MongoDB
+    await logAuditEvent({
+      action: 'signup_verification_email_sent',
+      status: 'success',
+      email,
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+      details: { method: 'email' }
+    });
     res.status(201).json({
       success: true,
       message: 'Verification code sent to email. Please verify to complete signup.'
@@ -195,6 +215,91 @@ app.post('/api/auth/signup', async (req, res) => {
   } catch (error) {
     console.error('Sign up error:', error);
     res.status(500).json({ message: 'Internal server error', error: error.message });
+  }
+});
+
+// Resend verification code for signup
+app.post('/api/auth/resend-verification-code', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required.' });
+    }
+    const pending = pendingVerifications[email];
+    if (!pending) {
+      return res.status(400).json({ success: false, message: 'No pending verification for this email.' });
+    }
+    // Rate limit: only allow resend every 60 seconds per email
+    if (pending.lastResend && Date.now() - pending.lastResend < 60 * 1000) {
+      return res.status(429).json({ success: false, message: 'Please wait before requesting another code.' });
+    }
+    // Generate new code and update expiry
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCodeExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+    pending.verificationCode = verificationCode;
+    pending.verificationCodeExpires = verificationCodeExpires;
+    pending.lastResend = Date.now();
+    // Send email
+    await transporter.sendMail({
+      from: 'Aptamer Therapeutic <' + process.env.EMAIL_USER + '>',
+      to: email,
+      subject: 'Aptamer Therapeutic Email Verification Code',
+      text: `Your verification code is: ${verificationCode}\n\nThis code is valid for 15 minutes.`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; padding: 24px; background: #fafbfc;">
+          <h2 style="color: #2a7be4; text-align: center;">Aptamer Therapeutic</h2>
+          <p style="font-size: 16px; color: #222;">You requested a new verification code. Please use the code below to verify your email address:</p>
+          <div style="text-align: center; margin: 32px 0;">
+            <span style="display: inline-block; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #2a7be4; background: #eaf3fc; padding: 16px 32px; border-radius: 8px;">${verificationCode}</span>
+          </div>
+          <p style="font-size: 15px; color: #444;">This code is valid for <b>15 minutes</b>. For your security, do not share this code with anyone.</p>
+          <p style="font-size: 14px; color: #888;">If you did not sign up, you can safely ignore this email.</p>
+          <hr style="margin: 32px 0; border: none; border-top: 1px solid #eee;" />
+          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Aptamer Therapeutic</p>
+        </div>
+      `,
+    });
+    return res.json({ success: true, message: 'Verification code resent.' });
+  } catch (error) {
+    console.error('Resend verification code error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+});
+
+// Save assessment history (HIPAA compliant)
+app.post('/api/history', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const { date, time, medication, dosage, assessmentData, dosageResult } = req.body;
+    if (!date || !time || !medication || !dosage || !assessmentData || !dosageResult) {
+      return res.status(400).json({ success: false, message: 'Missing required fields.' });
+    }
+    const history = new AssessmentHistory({
+      user: userId,
+      date,
+      time,
+      medication,
+      dosage,
+      assessmentData,
+      dosageResult
+    });
+    await history.save();
+    res.json({ success: true, message: 'Assessment history saved.' });
+  } catch (error) {
+    console.error('Save assessment history error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+});
+
+// Get assessment history for the authenticated user
+app.get('/api/history', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const history = await AssessmentHistory.find({ user: userId }).sort({ date: -1, time: -1 });
+    res.json({ success: true, history });
+  } catch (error) {
+    console.error('Get assessment history error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error.' });
   }
 });
 
@@ -229,6 +334,15 @@ app.post('/api/auth/verify-signup', async (req, res) => {
       isVerified: true,
     });
     await user.save();
+    await logAuditEvent({
+      action: 'signup_email_verified',
+      status: 'success',
+      userId: user._id,
+      email: user.email,
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+      details: { method: 'email' }
+    });
     delete pendingVerifications[email];
     res.json({ success: true, message: 'Email verified. Signup complete.' });
   } catch (error) {

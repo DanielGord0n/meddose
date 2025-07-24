@@ -8,7 +8,7 @@ import {
   SafeAreaView,
   TextInput,
 } from 'react-native';
-import { commonMedications, getMedicationsByCategory } from '../../lib/medications';
+import { commonMedications, getMedicationsByCategory } from '../lib/medications';
 
 interface MedicationsScreenProps {
   value: string[];

@@ -6,7 +6,7 @@ import {
   StyleSheet,
   SafeAreaView,
 } from 'react-native';
-import { moodOptions } from '../../lib/options';
+import { moodOptions } from '../lib/options';
 
 interface MoodScreenProps {
   value: string;

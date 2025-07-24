@@ -197,10 +197,10 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       onBack();
     }
   };
-
+//change the API URL to match your backend
   const calculateDosageWithGemini = async (data: AssessmentData, profile: any) => {
     try {
-      const response = await fetch('http://localhost:3001/api/calculate-dosage', {
+      const response = await fetch('http://10.0.2.2:5000/api/calculate-dosage', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -430,7 +430,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             dosageResult={{
               ...dosageResult,
               userProfile: userProfile,
-              assessmentData: assessmentData,
+              assessmentData: historicalAssessment?.assessmentData || assessmentData,
             }}
             isHistorical={!!historicalAssessment}
             onHome={() => {
