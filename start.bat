@@ -10,18 +10,30 @@ echo For mobile app:
 echo 1. Go to https://snack.expo.dev
 echo 2. Copy code from mobile-simple/App.tsx
 echo 3. Test instantly!
-echo.How to run this
-echo
-echo  cd to  mobile folder 
-echo   run npm install
-echo   npx expo start --clear in mobile dir 
-
-
-echo  FOR BACKEND 
-echo For email services, cd backend    run npm install nodemailer
-echo   
-echo  run npm install helmet validator
-echo  
-echo to run backend cd backend npm run dev check on http://localhost:5000/   aptamer api is working message should show
-echo  
-echo
+echo.
+echo HOW TO RUN THIS:
+echo ----------------
+echo 1. Navigate to the mobile folder:
+echo     cd mobile
+echo 2. Install dependencies:
+echo     npm install
+echo 3. Start the Expo server:
+echo     npx expo start --clear
+echo 4. If missing dependencies, install:
+echo     npm install styled-components@latest @emotion/react@latest react-native-web@latest
+echo 5. Update packages:
+echo     npm update
+echo.
+echo FOR BACKEND:
+echo ------------
+echo 1. Navigate to backend folder:
+echo     cd backend
+echo 2. Install dependencies:
+echo     npm install nodemailer helmet validator
+echo 3. Start backend:
+echo     npm run dev
+echo 4. Check API at:
+echo     http://localhost:5000/
+echo     (You should see "aptamer API is working")
+echo.
+pause

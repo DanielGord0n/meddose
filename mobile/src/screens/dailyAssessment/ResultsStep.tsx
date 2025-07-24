@@ -33,6 +33,15 @@ interface ResultsStepProps {
   isHistorical?: boolean;
 }
 
+function humanize(val: string | undefined): string | undefined {
+  if (!val) return val;
+  return val
+    .replace(/_/g, ' ')
+    .replace(/(\d) (\d)/g, '$1-$2') // e.g., 1 3 -> 1-3
+    .replace(/\b\w/g, c => c.toUpperCase())
+    .replace(/\b(I|Ii|Iii|Iv|V|Vi|Vii|Viii|Ix|X)\b/g, s => s.toUpperCase());
+}
+
 export const ResultsStep: React.FC<ResultsStepProps> = ({
   dosageResult,
   onStartOver,
@@ -267,6 +276,7 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
               <View style={styles.assessmentGrid}>
                 <View style={styles.assessmentItem}>
                   <Text style={styles.assessmentLabel}>Medication Requested</Text>
+<<<<<<< HEAD
                   <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.selectedMedication) || 'Not specified'}</Text>
                 </View>
                 <View style={styles.assessmentItem}>
@@ -288,6 +298,29 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
                 <View style={styles.assessmentItem}>
                   <Text style={styles.assessmentLabel}>Sleep Quality</Text>
                   <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.sleepQuality) || 'Not specified'}</Text>
+=======
+                  <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.selectedMedication) || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Current Mood</Text>
+                  <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.mood) || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Recent Medications</Text>
+                  <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.recentMedication) || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Last Meal</Text>
+                  <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.lastEating) || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Activity Level</Text>
+                  <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.activityLevel) || 'Not specified'}</Text>
+                </View>
+                <View style={styles.assessmentItem}>
+                  <Text style={styles.assessmentLabel}>Sleep Quality</Text>
+                  <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.sleepQuality) || 'Not specified'}</Text>
+>>>>>>> updated_daily_assesment
                 </View>
               </View>
             </View>
