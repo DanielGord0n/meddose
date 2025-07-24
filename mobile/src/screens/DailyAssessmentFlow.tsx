@@ -11,7 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { theme } from '../styles/theme';
-import { isOverTheCounterMedication } from '../../lib/medications';
+import { isOverTheCounterMedication } from '../lib/medications';
 import { MedicationsScreen } from './MedicationsScreen';
 import { MoodScreen } from './MoodScreen';
 import { SymptomsScreen } from './SymptomsScreen';
@@ -503,13 +503,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             }}
             isHistorical={!!historicalAssessment}
             onHome={() => {
-              if (historicalAssessment) {
-                // For historical assessments, just go back
-                onBack();
-              } else {
-                // For new assessments, save to history then go back to dashboard
-                onComplete({ ...dosageResult, assessmentData, userProfile });
-              }
+              onBack();
             }}
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
               setIsLoading(true);
