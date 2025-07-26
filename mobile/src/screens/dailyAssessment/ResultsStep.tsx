@@ -276,29 +276,6 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
               <View style={styles.assessmentGrid}>
                 <View style={styles.assessmentItem}>
                   <Text style={styles.assessmentLabel}>Medication Requested</Text>
-<<<<<<< HEAD
-                  <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.selectedMedication) || 'Not specified'}</Text>
-                </View>
-                <View style={styles.assessmentItem}>
-                  <Text style={styles.assessmentLabel}>Current Mood</Text>
-                  <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.mood) || 'Not specified'}</Text>
-                </View>
-                <View style={styles.assessmentItem}>
-                  <Text style={styles.assessmentLabel}>Recent Medications</Text>
-                  <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.recentMedication) || 'Not specified'}</Text>
-                </View>
-                <View style={styles.assessmentItem}>
-                  <Text style={styles.assessmentLabel}>Last Meal</Text>
-                  <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.lastEating) || 'Not specified'}</Text>
-                </View>
-                <View style={styles.assessmentItem}>
-                  <Text style={styles.assessmentLabel}>Activity Level</Text>
-                  <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.activityLevel) || 'Not specified'}</Text>
-                </View>
-                <View style={styles.assessmentItem}>
-                  <Text style={styles.assessmentLabel}>Sleep Quality</Text>
-                  <Text style={styles.assessmentValue}>{cleanDisplayText(dosageResult.assessmentData.sleepQuality) || 'Not specified'}</Text>
-=======
                   <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.selectedMedication) || 'Not specified'}</Text>
                 </View>
                 <View style={styles.assessmentItem}>
@@ -320,7 +297,6 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
                 <View style={styles.assessmentItem}>
                   <Text style={styles.assessmentLabel}>Sleep Quality</Text>
                   <Text style={styles.assessmentValue}>{humanize(dosageResult.assessmentData.sleepQuality) || 'Not specified'}</Text>
->>>>>>> updated_daily_assesment
                 </View>
               </View>
             </View>
@@ -589,6 +565,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: theme.colors.text.primary,
     marginBottom: theme.spacing[4],
+    flexWrap: 'wrap',
+    textAlign: 'center',
   },
   rangeLegend: {
     flexDirection: 'row',

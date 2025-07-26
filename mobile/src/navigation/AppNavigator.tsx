@@ -155,30 +155,7 @@ export const AppNavigator: React.FC = () => {
     };
   };
 
-  // Save assessment to history with complete dosage result
-  const saveAssessmentToHistory = (result: any) => {
-    const { assessmentData, userProfile, ...dosageResult } = result;
-    console.log('Saving assessment to history. assessmentData:', assessmentData);
-    const newAssessment: AssessmentHistory = {
-      id: Date.now().toString(),
-      date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
-        minute: '2-digit',
-        hour12: true 
-      }),
-      medication: assessmentData.selectedMedication || 'Unknown',
-      dosage: dosageResult?.recommendedDose || 'N/A',
-      assessmentData: assessmentData,
-      dosageResult: { 
-        ...dosageResult, 
-        userProfile: userProfile, 
-        assessmentData: assessmentData 
-      },
-    };
-    
-    setAssessmentHistory(prev => [newAssessment, ...prev]);
-  };
+  
 
   // Remove immediate auth check; handle after splash
   // useEffect(() => {
@@ -637,7 +614,7 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                   medications: loginRes.user.medications,
                   email: loginRes.user.email,
                 }));
-                navigateTo('terms');
+                navigateTo('name');
               } catch (err) {
                 if (err instanceof Error) {
                   Alert.alert('Login after verification failed', err.message || 'Please try again.');
@@ -829,15 +806,17 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
               dosageResult: selectedHistoryAssessment.dosageResult
             } : undefined}
             onComplete={async (results: any) => {
+              console.log('AppNavigator onComplete called with results:', results);
               // Clear selected historical assessment
               setSelectedHistoryAssessment(null);
               // Save the assessment results to history (only for new assessments)
               if (!selectedHistoryAssessment) {
-                saveAssessmentToHistory(results);
+                
                 // Save to backend
                 try {
                   const token = await storage.getToken();
-                  await fetch('http://10.0.2.2:5000/api/history', {
+                  console.log('Saving assessment: token =', token);
+                  const response = await fetch('http://10.0.2.2:5000/api/history', {
                     method: 'POST',
                     headers: {
                       'Content-Type': 'application/json',
@@ -852,8 +831,18 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                       dosageResult: results,
                     }),
                   });
+                  if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Failed to save assessment history. Status:', response.status, 'Response:', errorText);
+                    alert('Failed to save assessment history: ' + errorText);
+                  } else {
+                    console.log('Assessment history saved successfully.');
+                  }
+                  // Fetch updated history after saving
+                  await fetchHistory();
                 } catch (err) {
                   console.error('Failed to save assessment history to backend:', err);
+                  alert('Network or server error while saving assessment history: ' + err);
                 }
               }
               // Do NOT navigate away; let DailyAssessmentFlow show the results page

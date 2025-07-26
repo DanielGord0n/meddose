@@ -201,6 +201,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       setIsLoading(true);
       try {
         const result = await calculateDosageWithGemini(assessmentData, userProfile);
+        
         // Ensure the result has a current date
         const resultWithDate = {
           ...result,
@@ -503,6 +504,10 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             }}
             isHistorical={!!historicalAssessment}
             onHome={() => {
+              // Only save if this is a new assessment (not historical)
+              if (!historicalAssessment && dosageResult) {
+                onComplete({ ...dosageResult, assessmentData });
+              }
               onBack();
             }}
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {

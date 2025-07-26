@@ -1,11 +1,12 @@
-let tokenStorage: string | null = null;
-let userDataStorage: any = null;
+// IMPORTANT: Make sure to install AsyncStorage:
+// npm install @react-native-async-storage/async-storage
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const storage = {
-  // Token storage
   async setToken(token: string): Promise<void> {
     try {
-      tokenStorage = token;
+      await AsyncStorage.setItem('token', token);
     } catch (error) {
       console.error('Error storing token:', error);
     }
@@ -13,7 +14,7 @@ export const storage = {
 
   async getToken(): Promise<string | null> {
     try {
-      return tokenStorage;
+      return await AsyncStorage.getItem('token');
     } catch (error) {
       console.error('Error retrieving token:', error);
       return null;
@@ -22,16 +23,15 @@ export const storage = {
 
   async removeToken(): Promise<void> {
     try {
-      tokenStorage = null;
+      await AsyncStorage.removeItem('token');
     } catch (error) {
       console.error('Error removing token:', error);
     }
   },
 
-  // User data storage
   async setUserData(userData: any): Promise<void> {
     try {
-      userDataStorage = userData;
+      await AsyncStorage.setItem('userData', JSON.stringify(userData));
     } catch (error) {
       console.error('Error storing user data:', error);
     }
@@ -39,7 +39,8 @@ export const storage = {
 
   async getUserData(): Promise<any | null> {
     try {
-      return userDataStorage;
+      const data = await AsyncStorage.getItem('userData');
+      return data ? JSON.parse(data) : null;
     } catch (error) {
       console.error('Error retrieving user data:', error);
       return null;
@@ -48,17 +49,15 @@ export const storage = {
 
   async removeUserData(): Promise<void> {
     try {
-      userDataStorage = null;
+      await AsyncStorage.removeItem('userData');
     } catch (error) {
       console.error('Error removing user data:', error);
     }
   },
 
-  // Clear all stored data
   async clearAll(): Promise<void> {
     try {
-      tokenStorage = null;
-      userDataStorage = null;
+      await AsyncStorage.multiRemove(['token', 'userData']);
     } catch (error) {
       console.error('Error clearing storage:', error);
     }

@@ -277,6 +277,7 @@ app.post('/api/auth/resend-verification-code', async (req, res) => {
 app.post('/api/history', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.userId;
+    console.log('POST /api/history called. userId:', userId, 'body:', req.body);
     const { date, time, medication, dosage, assessmentData, dosageResult } = req.body;
     if (!date || !time || !medication || !dosage || !assessmentData || !dosageResult) {
       return res.status(400).json({ success: false, message: 'Missing required fields.' });
@@ -291,9 +292,14 @@ app.post('/api/history', authenticateToken, async (req, res) => {
       dosageResult
     });
     await history.save();
+    console.log('Saved assessment history to DB:', history);
     res.json({ success: true, message: 'Assessment history saved.' });
   } catch (error) {
-    console.error('Save assessment history error:', error);
+    if (error.name === 'ValidationError') {
+      console.error('Mongoose validation error:', error.errors);
+    } else {
+      console.error('Save assessment history error:', error);
+    }
     res.status(500).json({ success: false, message: 'Internal server error.' });
   }
 });
