@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Modal } from 'react-native';
 import {
   View,
   Text,
@@ -30,6 +31,7 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
   const [selectedMedication, setSelectedMedication] = useState(selectedValue);
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [customMedication, setCustomMedication] = useState('');
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   const medicationsByCategory = getMedicationsByCategory();
 
@@ -108,7 +110,11 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
             </View>
           </View>
 
-          <TouchableOpacity style={styles.infoButton}>
+          <TouchableOpacity 
+            style={styles.infoButton}
+            onPress={() => setShowInfoModal(true)}
+            activeOpacity={0.7}
+          >
             <Image
               source={require('../../../assets/images/info-1-2.png')}
               style={styles.infoIcon}
@@ -183,6 +189,27 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Medication Selection Info</Text>
+            <Text style={styles.modalText}>
+              Different medications require different dosing rules. Selecting one helps us tailor the calculation specifically to that drug.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -381,5 +408,33 @@ const styles = StyleSheet.create({
   customMedicationText: {
     color: theme.colors.primary,
     fontWeight: '600',
+  },
+  // Modal styles (copied from SexScreen for consistency)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
 });

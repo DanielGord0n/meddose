@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   Animated,
   Image,
+  Modal,
 } from 'react-native';
 import { theme } from '../../styles/theme';
 
@@ -31,6 +32,7 @@ export const RecentMedicationStep: React.FC<RecentMedicationStepProps> = ({
   totalSteps,
 }) => {
   const [selectedAnswer, setSelectedAnswer] = useState(value || '');
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -90,7 +92,11 @@ export const RecentMedicationStep: React.FC<RecentMedicationStepProps> = ({
             </View>
           </View>
 
-          <TouchableOpacity style={styles.infoButton}>
+          <TouchableOpacity 
+            style={styles.infoButton}
+            onPress={() => setShowInfoModal(true)}
+            activeOpacity={0.7}
+          >
             <Image
               source={require('../../../assets/images/info-1-2.png')}
               style={styles.infoIcon}
@@ -158,6 +164,28 @@ export const RecentMedicationStep: React.FC<RecentMedicationStepProps> = ({
             </Text>
           </TouchableOpacity>
         </Animated.View>
+      </Animated.View>
+    {/* Info Modal */}
+      <Animated.View pointerEvents={showInfoModal ? 'auto' : 'none'}>
+        <Modal
+          visible={showInfoModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setShowInfoModal(false)}
+        >
+          <TouchableOpacity 
+            style={styles.modalOverlay}
+            onPress={() => setShowInfoModal(false)}
+            activeOpacity={1}
+          >
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Recent Medication Info</Text>
+              <Text style={styles.modalText}>
+                Recent medication use can impact the safety and timing of your next dose, especially if there are interactions.
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </Modal>
       </Animated.View>
     </SafeAreaView>
   );
@@ -306,5 +334,33 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.inverse,
     fontWeight: '600',
+  },
+  // Modal styles (copied for consistency)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
 });
