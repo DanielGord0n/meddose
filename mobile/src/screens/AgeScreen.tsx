@@ -12,7 +12,7 @@ import {
   Modal,
 } from 'react-native';
 import { theme } from '../styles/theme';
-import { generateBirthYears, getDefaultBirthYear, getAgeFromBirthYear } from '../lib/smartDefaults';
+import { generateBirthYears, getDefaultBirthYear, getAgeFromBirthYear } from '../../lib/smartDefaults';
 
 interface AgeScreenProps {
   value: string;

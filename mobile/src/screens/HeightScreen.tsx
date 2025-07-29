@@ -19,7 +19,7 @@ import {
   getDefaultHeightUnit,
   validateHeight,
   getHeightValidationMessage,
-} from '../lib/smartDefaults';
+} from '../../lib/smartDefaults';
 import { convertHeight } from '../utils/conversions';
 
 interface HeightScreenProps {

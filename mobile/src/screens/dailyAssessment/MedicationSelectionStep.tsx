@@ -11,7 +11,7 @@ import {
   TextInput,
 } from 'react-native';
 import { theme } from '../../styles/theme';
-import { getMedicationsByCategory } from '../../lib/medications';
+import { getMedicationsByCategory } from '../../../lib/medications';
 
 interface MedicationSelectionStepProps {
   selectedValue: string;
@@ -164,7 +164,7 @@ export const MedicationSelectionStep: React.FC<MedicationSelectionStepProps> = (
               </View>
 
               {Object.entries(medicationsByCategory).map(([category, medications]) =>
-                renderCategorySection(category, medications)
+                renderCategorySection(category, medications as string[])
               )}
             </View>
           </ScrollView>

@@ -9,7 +9,7 @@ import {
   TextInput,
   Image,
 } from 'react-native';
-import { medicalConditions, getConditionsByCategory } from '../lib/medicalConditions';
+import { medicalConditions, getConditionsByCategory } from '../../lib/medicalConditions';
 
 interface MedicalConditionsScreenProps {
   value: string[];

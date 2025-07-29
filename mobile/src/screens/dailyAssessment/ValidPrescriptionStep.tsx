@@ -8,7 +8,7 @@ import {
   Image,
 } from 'react-native';
 import { theme } from '../../styles/theme';
-import { isOverTheCounterMedication } from '../../lib/medications';
+import { isOverTheCounterMedication } from '../../../lib/medications';
 
 interface ValidPrescriptionStepProps {
   selectedMedication: string;

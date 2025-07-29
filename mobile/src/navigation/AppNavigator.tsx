@@ -18,7 +18,7 @@ import { DashboardScreen } from '../screens/DashboardScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
-import { getDefaultBirthYear, getDefaultWeightUnit, getDefaultHeightUnit } from '../lib/smartDefaults';
+import { getDefaultBirthYear, getDefaultWeightUnit, getDefaultHeightUnit } from '../../lib/smartDefaults';
 import { authAPI, User } from '../utils/auth';
 import { storage } from '../utils/storage';
 import { Alert, Modal, TouchableOpacity, ScrollView, Text, View } from 'react-native';

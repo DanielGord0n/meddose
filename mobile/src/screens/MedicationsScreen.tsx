@@ -9,7 +9,7 @@ import {
   TextInput,
   Image,
 } from 'react-native';
-import { commonMedications, getMedicationsByCategory } from '../lib/medications';
+import { commonMedications, getMedicationsByCategory } from '../../lib/medications';
 
 interface MedicationsScreenProps {
   value: string[];

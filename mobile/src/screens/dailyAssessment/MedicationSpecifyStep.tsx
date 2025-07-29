@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { theme } from '../../styles/theme';
-import { commonMedications } from '../../lib/medications';
+import { commonMedications } from '../../../lib/medications';
 
 interface MedicationSpecifyStepProps {
   value: string[];
