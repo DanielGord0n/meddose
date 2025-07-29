@@ -2,7 +2,7 @@
 // iOS Simulator: Use localhost or 127.0.0.1
 // Android Emulator: Use 10.0.2.2:YOUR_PORT_NUMBER (e.g., 5000)
 // Physical Device: Use your local IP (192.168.x.x)
-const API_BASE_URL = 'http://10.0.2.2:5000/api';      
+const API_BASE_URL = 'http://localhost:3001/api';      
 
 export interface User {
   _id: string;

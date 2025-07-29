@@ -107,7 +107,7 @@ export const AppNavigator: React.FC = () => {
   const fetchHistory = async () => {
     try {
       const token = await storage.getToken();
-      const res = await fetch('http://10.0.2.2:5000/api/history', {
+      const res = await fetch('http://localhost:3001/api/history', {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -816,7 +816,7 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                 try {
                   const token = await storage.getToken();
                   console.log('Saving assessment: token =', token);
-                  const response = await fetch('http://10.0.2.2:5000/api/history', {
+                  const response = await fetch('http://localhost:3001/api/history', {
                     method: 'POST',
                     headers: {
                       'Content-Type': 'application/json',
