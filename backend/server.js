@@ -644,7 +644,7 @@ Required JSON Response Format:
   "maxDaily": "Maximum daily dose (e.g., '1200 mg in 24 hours', '80 mg daily')",
   "instructions": "Clear, concise dosing instructions (e.g., 'Take with food. Do not exceed 1200mg in 24 hours. Space doses at least 4 hours apart.')",
   "reasoning": "Detailed explanation including medication verification result, dosage calculation, patient factors, contraindications, and safety considerations",
-  "calculations": "Step-by-step work: Patient weight: X, Standard dose: Y, Adjustment factors: Z, Final: Result",
+  "calculations": "DETAILED step-by-step mathematical work showing ALL calculations. Format as: 'Step 1: Patient weight = X kg (converted from Y lbs if needed)\nStep 2: Standard adult dose range = A-B mg\nStep 3: Weight-based calculation = (X kg ÷ 70 kg) × standard dose\nStep 4: Weight adjustment factor = X ÷ 70 = Y.YY\nStep 5: Adjusted dose = standard dose × Y.YY = Z mg\nStep 6: Safety check: Z mg is within safe range of A-B mg\nStep 7: Final recommended dose = Z mg (rounded to nearest practical unit)'",
   "considerations": ["Patient-specific factor 1", "Drug interaction consideration", "Safety consideration"],
   "sources": ["Current prescribing guidelines", "Medical literature reference", "Pharmacology database"],
   "date": "${new Date().toISOString().split('T')[0]}",
@@ -663,8 +663,23 @@ CRITICAL FORMATTING REQUIREMENTS:
 - frequency: Separate field for timing (e.g., "every 4-6 hours", "once daily")
 - maxDaily: Always specify maximum daily limit (e.g., "1200 mg in 24 hours")
 - instructions: Comprehensive dosing guidance including timing, food requirements, limits
+- calculations: MUST show detailed step-by-step mathematical work including:
+  * Weight conversions (lbs to kg if needed)
+  * Standard dose ranges for the medication
+  * Weight-based calculations using standard 70kg adult reference
+  * Age adjustments if applicable
+  * Medical condition adjustments
+  * Safety limit applications
+  * Final dose rounding/practical considerations
 - Always calculate based on patient weight, age, medical conditions, and indication
 - Consider drug interactions with existing medications
+
+CALCULATION REQUIREMENTS:
+For weight-based medications: Show weight conversion, reference weight calculation (patient weight ÷ 70kg), dose adjustment factor, and final calculation
+For age-adjusted medications: Show age category, any dose modifications for age group
+For condition-specific dosing: Show how medical conditions affect dosage
+For safety limits: Show when and why maximum limits are applied
+Always show your mathematical work in numbered steps with actual numbers
 
 EXAMPLES OF CORRECT FORMATTING:
 Valid OTC medication: {
@@ -674,7 +689,8 @@ Valid OTC medication: {
   "highRange": "600",
   "frequency": "every 4-6 hours as needed",
   "maxDaily": "1200 mg in 24 hours",
-  "instructions": "Take with food or milk to reduce stomach irritation. Space doses at least 4 hours apart. Do not exceed 1200mg in 24 hours."
+  "instructions": "Take with food or milk to reduce stomach irritation. Space doses at least 4 hours apart. Do not exceed 1200mg in 24 hours.",
+  "calculations": "Step 1: Patient weight = 97.5 kg (converted from 215 lbs)\nStep 2: Standard adult ibuprofen dose = 200-400 mg every 4-6 hours\nStep 3: Weight-based calculation = (97.5 kg ÷ 70 kg) × 400 mg standard dose\nStep 4: Weight adjustment factor = 97.5 ÷ 70 = 1.39\nStep 5: Adjusted dose = 400 mg × 1.39 = 556 mg\nStep 6: Safety check: 556 mg exceeds standard max of 400 mg per dose\nStep 7: Applied safety limit: Maximum single dose = 400 mg\nStep 8: Final recommended dose = 400 mg (within safe range for adult use)"
 }
 
 Valid prescription medication: {
@@ -684,7 +700,8 @@ Valid prescription medication: {
   "highRange": "20",
   "frequency": "once daily",
   "maxDaily": "20 mg daily",
-  "instructions": "Take at the same time each day, preferably in the morning. Can be taken with or without food."
+  "instructions": "Take at the same time each day, preferably in the morning. Can be taken with or without food.",
+  "calculations": "Step 1: Patient age = 35 years (within adult range)\nStep 2: Patient weight = 97.5 kg (converted from 215 lbs)\nStep 3: Standard starting dose for adults = 10 mg daily\nStep 4: No weight adjustment needed for this medication\nStep 5: Age factor: Adult dose appropriate (no geriatric considerations)\nStep 6: Medical conditions check: No contraindications noted\nStep 7: Final recommended dose = 10 mg once daily"
 }
 
 Invalid medication: {
