@@ -241,6 +241,9 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
 //change the API URL to match your backend
   const calculateDosageWithGemini = async (data: AssessmentData, profile: any) => {
     try {
+      console.log('Making API call to calculate dosage...');
+      console.log('API URL:', 'http://localhost:3001/api/calculate-dosage');
+      
       const response = await fetch('http://localhost:3001/api/calculate-dosage', {
         method: 'POST',
         headers: {
@@ -252,17 +255,43 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
         }),
       });
 
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Backend error:', response.status, errorText);
-        throw new Error(`Server responded with status ${response.status}: ${errorText}`);
+        console.error('Backend error details:', {
+          status: response.status,
+          statusText: response.statusText,
+          errorText: errorText
+        });
+        
+        if (response.status === 500) {
+          throw new Error(`Server error: ${errorText}`);
+        } else if (response.status === 400) {
+          throw new Error(`Invalid request: ${errorText}`);
+        } else {
+          throw new Error(`Server responded with status ${response.status}: ${errorText}`);
+        }
       }
 
-      return await response.json();
+      const result = await response.json();
+      console.log('Successfully received dosage calculation');
+      return result;
+      
     } catch (error: any) {
-      console.error('Network error:', error);
+      console.error('Detailed error information:', {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      });
+      
       if (error.message.includes('Network request failed') || error.message.includes('fetch')) {
-        throw new Error('Unable to connect to server. Please check if the backend is running.');
+        throw new Error('Unable to connect to server. Please ensure the backend is running on localhost:3001');
+      } else if (error.message.includes('JSON')) {
+        throw new Error('Server returned invalid response format');
+      } else if (error.message.includes('Server error')) {
+        throw new Error(`AI service error: ${error.message}`);
       }
       throw error;
     }
