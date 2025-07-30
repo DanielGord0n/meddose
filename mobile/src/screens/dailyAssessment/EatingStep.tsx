@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image, Modal } from 'react-native';
 import { theme } from '../../styles/theme';
 
 interface EatingStepProps {
@@ -19,26 +19,36 @@ const options = [
 export const EatingStep: React.FC<EatingStepProps> = ({ value, onNext, onBack, stepNumber, totalSteps }) => {
   const [selected, setSelected] = useState(value || '');
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
+  const [showInfoModal, setShowInfoModal] = useState(false);
+  
   useEffect(() => {
-    Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+  Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
   }, []);
-
+  
   return (
-    <SafeAreaView style={styles.container}>
-      <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
-          </TouchableOpacity>
-          <View style={styles.progressContainer}>
-            <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
-            </View>
-          </View>
-          <View style={styles.infoButton} />
-        </View>
+  <SafeAreaView style={styles.container}>
+  <Animated.View style={[styles.content, { opacity: fadeAnim }]}> 
+  <View style={styles.header}>
+  <TouchableOpacity style={styles.backButton} onPress={onBack}>
+  <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
+  </TouchableOpacity>
+  <View style={styles.progressContainer}>
+  <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+  <View style={styles.progressBar}>
+  <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+  </View>
+  </View>
+  <TouchableOpacity 
+  style={styles.infoButton}
+  onPress={() => setShowInfoModal(true)}
+  activeOpacity={0.7}
+  >
+  <Image
+  source={require('../../../assets/images/info-1-2.png')}
+  style={styles.infoIcon}
+  />
+  </TouchableOpacity>
+  </View>
 
         <View style={styles.questionSection}>
           <Text style={styles.questionTitle}>When did you last eat?</Text>
@@ -67,6 +77,26 @@ export const EatingStep: React.FC<EatingStepProps> = ({ value, onNext, onBack, s
         >
           <Text style={[styles.continueButtonText, !selected && styles.continueButtonTextDisabled]}>Next</Text>
         </TouchableOpacity>
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Meal Timing Info</Text>
+            <Text style={styles.modalText}>
+              Some medications work best when taken with or without food. This info helps time your dose for maximum safety and effectiveness.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
       </Animated.View>
     </SafeAreaView>
   );
@@ -82,7 +112,36 @@ const styles = StyleSheet.create({
   questionCounter: { fontSize: theme.typography.fontSize.sm, fontWeight: '600', color: theme.colors.text.secondary, marginBottom: theme.spacing[2] },
   progressBar: { width: '100%', height: 4, backgroundColor: theme.colors.gray[200], borderRadius: theme.borderRadius.full },
   progressFill: { height: '100%', backgroundColor: theme.colors.primary, borderRadius: theme.borderRadius.full },
-  infoButton: { width: 40, height: 40 },
+  infoButton: { width: 40, height: 40, borderRadius: theme.borderRadius.base, backgroundColor: theme.colors.backgroundLight, justifyContent: 'center', alignItems: 'center' },
+  infoIcon: { width: 20, height: 20, tintColor: theme.colors.text.secondary },
+  // Modal styles (copied for consistency)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
+  },
   questionSection: { alignItems: 'center', marginBottom: theme.spacing[10] },
   questionTitle: { fontSize: theme.typography.fontSize['2xl'], fontWeight: '700', color: theme.colors.text.primary, textAlign: 'center' },
   optionsContainer: { gap: theme.spacing[4], marginBottom: theme.spacing[8] },

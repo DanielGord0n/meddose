@@ -201,6 +201,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       setIsLoading(true);
       try {
         const result = await calculateDosageWithGemini(assessmentData, userProfile);
+        
         // Ensure the result has a current date
         const resultWithDate = {
           ...result,
@@ -237,7 +238,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       onBack();
     }
   };
-
+//change the API URL to match your backend
   const calculateDosageWithGemini = async (data: AssessmentData, profile: any) => {
     try {
       const response = await fetch('http://localhost:3001/api/calculate-dosage', {
@@ -499,17 +500,15 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             dosageResult={{
               ...dosageResult,
               userProfile: userProfile,
-              assessmentData: assessmentData,
+              assessmentData: historicalAssessment?.assessmentData || assessmentData,
             }}
             isHistorical={!!historicalAssessment}
             onHome={() => {
-              if (historicalAssessment) {
-                // For historical assessments, just go back
-                onBack();
-              } else {
-                // For new assessments, save to history then go back to dashboard
-                onComplete({ ...dosageResult, assessmentData, userProfile });
+              // Only save if this is a new assessment (not historical)
+              if (!historicalAssessment && dosageResult) {
+                onComplete({ ...dosageResult, assessmentData });
               }
+              onBack();
             }}
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
               setIsLoading(true);

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image, ScrollView, Modal } from 'react-native';
 import { theme } from '../../styles/theme';
 
 interface SymptomsStepProps {
@@ -22,41 +22,41 @@ const symptoms = [
 export const SymptomsStep: React.FC<SymptomsStepProps> = ({ value, onNext, onBack, stepNumber, totalSteps }) => {
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(value || []);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
+    
   useEffect(() => {
-    Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+  Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
   }, []);
-
+  
   const toggleSymptom = (symptom: string) => {
-    if (symptom === 'None') {
-      setSelectedSymptoms(['None']);
-    } else {
-      setSelectedSymptoms(prev => {
-        const filtered = prev.filter(s => s !== 'None');
-        if (filtered.includes(symptom)) {
-          return filtered.filter(s => s !== symptom);
-        } else {
-          return [...filtered, symptom];
-        }
-      });
-    }
+  if (symptom === 'None') {
+  setSelectedSymptoms(['None']);
+  } else {
+  setSelectedSymptoms(prev => {
+  const filtered = prev.filter(s => s !== 'None');
+  if (filtered.includes(symptom)) {
+  return filtered.filter(s => s !== symptom);
+  } else {
+  return [...filtered, symptom];
+  }
+  });
+  }
   };
-
+  
   return (
-    <SafeAreaView style={styles.container}>
-      <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
-          </TouchableOpacity>
-          <View style={styles.progressContainer}>
-            <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
-            </View>
-          </View>
-          <View style={styles.infoButton} />
-        </View>
+  <SafeAreaView style={styles.container}>
+  <Animated.View style={[styles.content, { opacity: fadeAnim }]}> 
+  <View style={styles.header}>
+  <TouchableOpacity style={styles.backButton} onPress={onBack}>
+  <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
+  </TouchableOpacity>
+  <View style={styles.progressContainer}>
+  <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+  <View style={styles.progressBar}>
+  <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+  </View>
+  </View>
+  <View style={styles.infoButton} />
+  </View>
 
         <View style={styles.questionSection}>
           <Text style={styles.questionTitle}>Are you feeling any symptoms today?</Text>

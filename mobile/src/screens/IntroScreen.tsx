@@ -200,11 +200,11 @@ const styles = StyleSheet.create({
   },
   headerSection: {
     alignItems: 'center',
-    paddingTop: theme.spacing[12],
-    marginBottom: theme.spacing[10],
+    paddingTop: theme.spacing[6],
+    marginBottom: theme.spacing[6],
   },
   logoContainer: {
-    marginBottom: theme.spacing[8],
+    marginBottom: theme.spacing[4],
   },
   logo: {
     width: 100,
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     color: theme.colors.text.primary,
     textAlign: 'center',
     lineHeight: theme.typography.fontSize['4xl'] * theme.typography.lineHeight.tight,
-    marginBottom: theme.spacing[6],
+    marginBottom: theme.spacing[4],
   },
   subtitle: {
     fontSize: theme.typography.fontSize.lg,
@@ -226,12 +226,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[4],
   },
   featuresSection: {
-    marginBottom: theme.spacing[12],
+    marginBottom: theme.spacing[8],
   },
   featureItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing[5],
+    marginBottom: theme.spacing[3],
     backgroundColor: theme.colors.backgroundLight,
     padding: theme.spacing[4],
     borderRadius: theme.borderRadius.lg,

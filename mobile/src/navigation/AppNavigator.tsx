@@ -12,16 +12,13 @@ import { MedicalConditionsScreen } from '../screens/MedicalConditionsScreen';
 import { MedicationsScreen } from '../screens/MedicationsScreen';
 
 import { TermsScreen } from '../screens/TermsScreen';
+import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 import { DailyAssessmentFlow } from '../screens/DailyAssessmentFlow';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { ConnectScreen } from '../screens/ConnectScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
-import { 
-  getDefaultBirthYear, 
-  getDefaultWeightUnit,
-  getDefaultHeightUnit
-} from '../../lib/smartDefaults';
+import { getDefaultBirthYear, getDefaultWeightUnit, getDefaultHeightUnit } from '../../lib/smartDefaults';
 import { authAPI, User } from '../utils/auth';
 import { storage } from '../utils/storage';
 import { Alert, Modal, TouchableOpacity, ScrollView, Text, View } from 'react-native';
@@ -33,6 +30,8 @@ import VerifySignupScreen from '../screens/VerifySignupScreen';
 export type Screen = 
   | 'splash'
   | 'intro'
+  | 'terms_screen'
+  | 'privacy_policy'
   | 'login'
   | 'signup'
   | 'verify_signup'
@@ -102,38 +101,36 @@ export const AppNavigator: React.FC = () => {
   });
 
   // Assessment history state
-  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentHistory[]>([
-    // Single sample entry for new users
-    {
-      id: '1',
-      date: '2025-07-22',
-      time: new Date().toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
-        minute: '2-digit',
-        hour12: true 
-      }),
-      medication: 'Acetaminophen (Tylenol)',
-      dosage: '650mg',
-      assessmentData: {},
-      dosageResult: {
-        recommendedDose: '650mg',
-        lowRange: '0.25mg',
-        highRange: '0.25mg',
-        reasoning: 'Standard dosage ranges for this medication typically fall between the recommended therapeutic ranges established by medical guidelines. Individual factors such as age, weight, medical conditions, and drug interactions are considered in the calculation.',
-        sources: [
-          'Semaglutide prescribing information (Ozempic, Wegovy): Specific prescribing information should be consulted for the exact brand being used.',
-          'UpToDate (for general information on Semaglutide and its use in weight management and potential interactions)'
-        ],
-        considerations: [
-          'Average Dosage Reference',
-          'AI Analysis',
-          'Dosage Calculation'
-        ],
-        date: '2025-07-22',
-        medication: 'Acetaminophen (Tylenol)'
-      },
-    },
-  ]);
+  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentHistory[]>([]);
+
+  // Fetch assessment history from backend
+  const fetchHistory = async () => {
+    try {
+      const token = await storage.getToken();
+      const res = await fetch('http://localhost:3001/api/history', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAssessmentHistory(data.history.map((h: any) => ({ ...h, id: h._id })));
+      }
+    } catch (err) {
+      console.error('Failed to fetch assessment history:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchHistory();
+  }, []);
+
+  // Fetch history after login or signup/verification
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchHistory();
+    }
+  }, [isAuthenticated]);
 
   // Selected assessment for viewing from history
   const [selectedHistoryAssessment, setSelectedHistoryAssessment] = useState<AssessmentHistory | null>(null);
@@ -158,29 +155,7 @@ export const AppNavigator: React.FC = () => {
     };
   };
 
-  // Save assessment to history with complete dosage result
-  const saveAssessmentToHistory = (result: any) => {
-    const { assessmentData, userProfile, ...dosageResult } = result;
-    const newAssessment: AssessmentHistory = {
-      id: Date.now().toString(),
-      date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
-        minute: '2-digit',
-        hour12: true 
-      }),
-      medication: assessmentData.selectedMedication || 'Unknown',
-      dosage: dosageResult?.recommendedDose || 'N/A',
-      assessmentData: assessmentData,
-      dosageResult: { 
-        ...dosageResult, 
-        userProfile: userProfile, 
-        assessmentData: assessmentData 
-      },
-    };
-    
-    setAssessmentHistory(prev => [newAssessment, ...prev]);
-  };
+  
 
   // Remove immediate auth check; handle after splash
   // useEffect(() => {
@@ -240,7 +215,29 @@ export const AppNavigator: React.FC = () => {
   }
   };
 
+  // Helper to reset form data to defaults
+  const resetFormData = () => {
+    setFormData({
+      firstName: '',
+      lastName: '',
+      biologicalSex: '',
+      birthYear: String(getDefaultBirthYear()),
+      weight: '',
+      weightUnit: getDefaultWeightUnit() as 'kg' | 'lbs',
+      height: '',
+      heightUnit: getDefaultHeightUnit() as 'cm' | 'ft',
+      medicalConditions: [],
+      medications: [],
+      email: '',
+      password: '',
+    });
+  };
+
   const navigateTo = (screen: Screen) => {
+    // Reset form data when starting intro or signup
+    if (screen === 'intro' || screen === 'signup') {
+      resetFormData();
+    }
     setCurrentScreen(screen);
   };
 
@@ -406,6 +403,7 @@ export const AppNavigator: React.FC = () => {
       await storage.clearAll();
       setCurrentUser(null);
       setIsAuthenticated(false);
+      resetFormData();
       setCurrentScreen('splash');
       
       // Clear all user-specific data
@@ -447,8 +445,22 @@ export const AppNavigator: React.FC = () => {
       case 'intro':
         return (
           <IntroScreen
-            onNext={() => navigateTo('signup')}
+            onNext={() => navigateTo('terms_screen')}
             onLogin={() => navigateTo('login')}
+          />
+        );
+      case 'terms_screen':
+        return (
+          <TermsScreen
+            onAccept={() => navigateTo('signup')}
+            onDecline={() => navigateTo('intro')}
+          />
+        );
+      case 'privacy_policy':
+        return (
+          <PrivacyPolicyScreen 
+            onAccept={() => navigateTo('signup')}
+            onDecline={() => navigateTo('intro')}
           />
         );
 
@@ -602,7 +614,7 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                   medications: loginRes.user.medications,
                   email: loginRes.user.email,
                 }));
-                navigateTo('terms');
+                navigateTo('name');
               } catch (err) {
                 if (err instanceof Error) {
                   Alert.alert('Login after verification failed', err.message || 'Please try again.');
@@ -793,14 +805,47 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
               assessmentData: selectedHistoryAssessment.assessmentData,
               dosageResult: selectedHistoryAssessment.dosageResult
             } : undefined}
-            onComplete={(results: any) => {
+            onComplete={async (results: any) => {
+              console.log('AppNavigator onComplete called with results:', results);
               // Clear selected historical assessment
               setSelectedHistoryAssessment(null);
               // Save the assessment results to history (only for new assessments)
               if (!selectedHistoryAssessment) {
-                saveAssessmentToHistory(results);
+                
+                // Save to backend
+                try {
+                  const token = await storage.getToken();
+                  console.log('Saving assessment: token =', token);
+                  const response = await fetch('http://localhost:3001/api/history', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                      date: new Date().toISOString().split('T')[0],
+                      time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+                      medication: results.assessmentData.selectedMedication || 'Unknown',
+                      dosage: results?.recommendedDose || 'N/A',
+                      assessmentData: results.assessmentData,
+                      dosageResult: results,
+                    }),
+                  });
+                  if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Failed to save assessment history. Status:', response.status, 'Response:', errorText);
+                    alert('Failed to save assessment history: ' + errorText);
+                  } else {
+                    console.log('Assessment history saved successfully.');
+                  }
+                  // Fetch updated history after saving
+                  await fetchHistory();
+                } catch (err) {
+                  console.error('Failed to save assessment history to backend:', err);
+                  alert('Network or server error while saving assessment history: ' + err);
+                }
               }
-              navigateTo('dashboard');
+              // Do NOT navigate away; let DailyAssessmentFlow show the results page
             }}
             onBack={() => {
               // Clear selected historical assessment when going back

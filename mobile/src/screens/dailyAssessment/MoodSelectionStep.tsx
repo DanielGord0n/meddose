@@ -7,6 +7,7 @@ import {
   SafeAreaView,
   Animated,
   Image,
+  Modal,
 } from 'react-native';
 import { theme } from '../../styles/theme';
 
@@ -33,6 +34,7 @@ export const MoodSelectionStep: React.FC<MoodSelectionStepProps> = ({
   totalSteps,
 }) => {
   const [selectedMood, setSelectedMood] = useState(value || '');
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -101,20 +103,14 @@ export const MoodSelectionStep: React.FC<MoodSelectionStepProps> = ({
               style={styles.backIcon}
             />
           </TouchableOpacity>
-
-          <View style={styles.progressContainer}>
-            <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
-            </View>
+          <View style={{ flex: 1 }} />
+          <View style={styles.infoButton} />
+        </View>
+        <View style={styles.progressContainer}>
+          <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
           </View>
-
-          <TouchableOpacity style={styles.infoButton}>
-            <Image
-              source={require('../../../assets/images/info-1-2.png')}
-              style={styles.infoIcon}
-            />
-          </TouchableOpacity>
         </View>
 
         {/* Question Section */}
@@ -180,6 +176,26 @@ export const MoodSelectionStep: React.FC<MoodSelectionStepProps> = ({
             </Text>
           </TouchableOpacity>
         </Animated.View>
+      {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Mood Info</Text>
+            <Text style={styles.modalText}>
+              Your overall well-being can affect how your body responds to medication. Feeling unwell might mean a dosage adjustment is needed.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
       </Animated.View>
     </SafeAreaView>
   );
@@ -216,7 +232,7 @@ const styles = StyleSheet.create({
     tintColor: theme.colors.text.primary,
   },
   progressContainer: {
-    flex: 1,
+    minWidth: 180,
     alignItems: 'center',
     paddingHorizontal: theme.spacing[4],
   },
@@ -251,6 +267,13 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     tintColor: theme.colors.text.secondary,
+  },
+  headerTitle: {
+    flex: 1,
+    fontSize: theme.typography.fontSize['2xl'],
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    textAlign: 'center',
   },
   questionSection: {
     alignItems: 'center',
@@ -328,6 +351,34 @@ const styles = StyleSheet.create({
   },
   continueButtonTextDisabled: {
     color: theme.colors.text.tertiary,
+  },
+  // Modal styles (copied for consistency)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
   buttonArrow: {
     width: 24,

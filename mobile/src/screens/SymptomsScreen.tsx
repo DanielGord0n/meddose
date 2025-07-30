@@ -7,6 +7,7 @@ import {
   StyleSheet,
   SafeAreaView,
   Image,
+Modal,
 } from 'react-native';
 
 interface SymptomsScreenProps {
@@ -135,6 +136,7 @@ export const SymptomsScreen: React.FC<SymptomsScreenProps> = ({
   onBack,
 }) => {
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>(value || []);
+  const [showInfoModal, setShowInfoModal] = useState(false);
   // Always show categories for better organization
   const showCategories = true;
 
@@ -211,7 +213,16 @@ export const SymptomsScreen: React.FC<SymptomsScreenProps> = ({
           />
         </TouchableOpacity>
         <Text style={styles.title}>Current Symptoms</Text>
-        <View style={styles.placeholder} />
+        <TouchableOpacity 
+          style={styles.infoButton}
+          onPress={() => setShowInfoModal(true)}
+          activeOpacity={0.7}
+        >
+          <Image
+            source={require('../../assets/images/info-1-2.png')}
+            style={styles.infoIcon}
+          />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
@@ -248,6 +259,26 @@ export const SymptomsScreen: React.FC<SymptomsScreenProps> = ({
           <Text style={styles.nextButtonText}>Continue</Text>
         </TouchableOpacity>
       </View>
+    {/* Info Modal */}
+      <Modal
+        visible={showInfoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowInfoModal(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          onPress={() => setShowInfoModal(false)}
+          activeOpacity={1}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Symptoms Info</Text>
+            <Text style={styles.modalText}>
+              Symptoms may signal a reaction or change in your condition. Reporting them helps us adjust dosage and flag anything concerning.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -292,6 +323,48 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#2d3748',
+  },
+  infoButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f8f9fa',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 10,
+  },
+  infoIcon: {
+    width: 20,
+    height: 20,
+    tintColor: '#4a5568',
+  },
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  modalContent: {
+    backgroundColor: '#6b6b6b',
+    borderRadius: 12,
+    padding: 20,
+    maxWidth: '90%',
+    minWidth: '80%',
+  },
+  modalTitle: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalText: {
+    color: '#ffffff',
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'left',
   },
   placeholder: {
     width: 50,

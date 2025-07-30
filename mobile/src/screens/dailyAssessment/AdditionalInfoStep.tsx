@@ -8,6 +8,7 @@ import {
   Image,
   TextInput,
   ScrollView,
+  Modal,
 } from 'react-native';
 import { theme } from '../../styles/theme';
 
@@ -23,6 +24,7 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
   onBack,
 }) => {
   const [inputValue, setInputValue] = useState(additionalInformation);
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   const handleNext = () => {
     onNext(inputValue.trim());
@@ -37,7 +39,7 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
             style={styles.backIcon}
           />
         </TouchableOpacity>
-      </View>
+              </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
@@ -88,7 +90,7 @@ export const AdditionalInfoStep: React.FC<AdditionalInfoStepProps> = ({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </SafeAreaView>
+          </SafeAreaView>
   );
 };
 
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  backIcon: {
+    backIcon: {
     width: 24,
     height: 24,
     tintColor: theme.colors.text.primary,
