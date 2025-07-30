@@ -582,20 +582,31 @@ app.post('/api/calculate-dosage', async (req, res) => {
     const { assessmentData, userProfile } = req.body;
     
     // Initialize Gemini AI (using fetch to avoid adding dependencies)
-    const geminiApiKey = process.env.GEMINI_API_KEY;
-    if (!geminiApiKey) {
-      return res.status(500).json({ error: 'Gemini API key not configured' });
+    const primaryApiKey = process.env.GEMINI_API_KEY;
+    const fallbackApiKey = process.env.GEMINI_FALLBACK_API_KEY;
+    
+    if (!primaryApiKey && !fallbackApiKey) {
+      return res.status(500).json({ error: 'Gemini API keys not configured' });
     }
 
+    console.log('Starting dosage calculation for user:', userProfile.email || 'unknown');
+
     // Construct the prompt for Gemini
-    const prompt = `You are a professional medical AI assistant specializing in evidence-based medication dosage recommendations. You must respond with ONLY a valid JSON object - no additional text, explanations, or formatting.
+    const prompt = `You are an expert medical AI specializing in evidence-based medication dosage recommendations. Your primary responsibility is to verify medication authenticity and provide precise, safe dosage recommendations.
 
 CRITICAL INSTRUCTIONS:
-1. Respond with ONLY a JSON object
-2. Never use underscores in any field values - use spaces instead
-3. If unable to provide a recommendation, set recommendedDose to "Consult Healthcare Provider" and ranges to "N/A"
-4. Be professional, accurate, and conservative in recommendations
-5. Base calculations on established medical guidelines
+1. Respond with ONLY a valid JSON object - no additional text or explanations
+2. FIRST: Verify if "${assessmentData.selectedMedication}" is a real, legitimate, FDA-approved medication or recognized pharmaceutical compound
+3. If the medication is fake, misspelled beyond recognition, or completely fictional, immediately set isValidMedication to false and recommendedDose to "Invalid Medication"
+4. For real medications, provide specific dosage recommendations rather than broad ranges when medically appropriate
+5. Always prioritize patient safety and provide conservative recommendations
+6. Base all recommendations on current medical literature and prescribing guidelines
+
+MEDICATION VERIFICATION:
+- Check if "${assessmentData.selectedMedication}" exists in pharmaceutical databases
+- Consider common brand names, generic names, and slight misspellings
+- If completely unrecognizable or clearly fictional (like "SuperMegaPill"), mark as invalid
+- Accept variations like "Tylenol" for acetaminophen, "Advil" for ibuprofen, etc.
 
 PATIENT PROFILE:
 - Name: ${userProfile.firstName} ${userProfile.lastName}
@@ -625,81 +636,196 @@ TODAY'S ASSESSMENT:
 
 Required JSON Response Format:
 {
-  "recommendedDose": "X - Y mg" OR "Consult Healthcare Provider",
-  "lowRange": "X" OR "N/A",
-  "highRange": "Y" OR "N/A", 
-  "reasoning": "Professional explanation of dosage calculation considering patient factors, contraindications, and safety",
-  "calculations": "Show detailed mathematical work: Step 1: [calculation], Step 2: [calculation], Final: [result]",
-  "considerations": ["Key factor 1", "Key factor 2", "Key factor 3"],
-  "sources": ["Medical guideline 1", "Clinical reference 2", "Pharmacology source 3"],
-  "date": "${new Date().toISOString().split('T')[0]}"
+  "isValidMedication": true/false,
+  "recommendedDose": "ONLY the final dose amount (e.g., '400 mg' or '10 mg')",
+  "lowRange": "X" (always provide a number),
+  "highRange": "Y" (always provide a number), 
+  "frequency": "How often to take (e.g., 'every 4-6 hours', 'once daily', 'twice daily')",
+  "maxDaily": "Maximum daily dose (e.g., '1200 mg in 24 hours', '80 mg daily')",
+  "instructions": "Clear, concise dosing instructions (e.g., 'Take with food. Do not exceed 1200mg in 24 hours. Space doses at least 4 hours apart.')",
+  "reasoning": "Detailed explanation including medication verification result, dosage calculation, patient factors, contraindications, and safety considerations",
+  "calculations": "DETAILED step-by-step mathematical work showing ALL calculations. Format as: 'Step 1: Patient weight = X kg (converted from Y lbs if needed)\nStep 2: Standard adult dose range = A-B mg\nStep 3: Weight-based calculation = (X kg ÷ 70 kg) × standard dose\nStep 4: Weight adjustment factor = X ÷ 70 = Y.YY\nStep 5: Adjusted dose = standard dose × Y.YY = Z mg\nStep 6: Safety check: Z mg is within safe range of A-B mg\nStep 7: Final recommended dose = Z mg (rounded to nearest practical unit)'",
+  "considerations": ["Patient-specific factor 1", "Drug interaction consideration", "Safety consideration"],
+  "sources": ["Current prescribing guidelines", "Medical literature reference", "Pharmacology database"],
+  "date": "${new Date().toISOString().split('T')[0]}",
+  "duration": "Recommended treatment duration if applicable (e.g., 'as needed', '7-10 days', 'ongoing')",
+  "warnings": ["Important safety warning 1", "Contraindication if applicable"]
 }
 
-DOSAGE CALCULATION GUIDELINES:
-- For OTC medications (hasValidPrescription = 'otc'): Provide standard safe dosages based on medical guidelines
-- For Acetaminophen: Adults 325-1000mg every 4-6 hours, max 4000mg/24hr, adjust for weight <50kg
-- For Ibuprofen: Adults 200-800mg every 6-8 hours, max 3200mg/24hr, avoid if kidney/heart issues
-- For Semaglutide with valid prescription: Provide evidence-based dosing recommendations considering patient factors
-- For other prescription medications WITH valid prescription: Provide dosage recommendations based on medical guidelines
-- For prescription medications WITHOUT valid prescription: Recommend healthcare consultation
-- Always show detailed mathematical calculations in the "calculations" field
-- Consider drug interactions, medical conditions, age, weight, and previous responses
-- Be evidence-based but practical - this is a medical dosing application
-- Only recommend healthcare consultation if there are genuine safety concerns or missing critical information
+DOSAGE RECOMMENDATION APPROACH:
+- For valid prescription medications WITH prescription: Provide specific dosage based on medical guidelines and patient factors
+- For valid OTC medications: Provide standard safe dosages with patient-specific adjustments
+- For invalid medications: Set isValidMedication to false, recommendedDose to "Invalid Medication"
 
-SEMAGLUTIDE SPECIFIC GUIDELINES:
-- Standard starting dose: 0.25mg weekly for 4 weeks, then 0.5mg weekly
-- Maintenance range: 0.5mg to 2.4mg weekly depending on indication and tolerance
-- For diabetes: Usually 0.5-1mg weekly maintenance
-- For weight management: Can go up to 2.4mg weekly
-- Consider patient's prescribed dose, previous experience, and current symptoms
-- Provide specific recommendations within established ranges
+CRITICAL FORMATTING REQUIREMENTS:
+- recommendedDose: MUST contain ONLY the dose amount (e.g., "400 mg", "10 mg", "0.5 ml") - NO frequency, NO additional text
+- lowRange & highRange: MUST always contain numeric values (e.g., "200", "600") - NEVER "N/A"
+- frequency: Separate field for timing (e.g., "every 4-6 hours", "once daily")
+- maxDaily: Always specify maximum daily limit (e.g., "1200 mg in 24 hours")
+- instructions: Comprehensive dosing guidance including timing, food requirements, limits
+- calculations: MUST show detailed step-by-step mathematical work including:
+  * Weight conversions (lbs to kg if needed)
+  * Standard dose ranges for the medication
+  * Weight-based calculations using standard 70kg adult reference
+  * Age adjustments if applicable
+  * Medical condition adjustments
+  * Safety limit applications
+  * Final dose rounding/practical considerations
+- Always calculate based on patient weight, age, medical conditions, and indication
+- Consider drug interactions with existing medications
+
+CALCULATION REQUIREMENTS:
+For weight-based medications: Show weight conversion, reference weight calculation (patient weight ÷ 70kg), dose adjustment factor, and final calculation
+For age-adjusted medications: Show age category, any dose modifications for age group
+For condition-specific dosing: Show how medical conditions affect dosage
+For safety limits: Show when and why maximum limits are applied
+Always show your mathematical work in numbered steps with actual numbers
+
+EXAMPLES OF CORRECT FORMATTING:
+Valid OTC medication: {
+  "isValidMedication": true, 
+  "recommendedDose": "400 mg", 
+  "lowRange": "200", 
+  "highRange": "600",
+  "frequency": "every 4-6 hours as needed",
+  "maxDaily": "1200 mg in 24 hours",
+  "instructions": "Take with food or milk to reduce stomach irritation. Space doses at least 4 hours apart. Do not exceed 1200mg in 24 hours.",
+  "calculations": "Step 1: Patient weight = 97.5 kg (converted from 215 lbs)\nStep 2: Standard adult ibuprofen dose = 200-400 mg every 4-6 hours\nStep 3: Weight-based calculation = (97.5 kg ÷ 70 kg) × 400 mg standard dose\nStep 4: Weight adjustment factor = 97.5 ÷ 70 = 1.39\nStep 5: Adjusted dose = 400 mg × 1.39 = 556 mg\nStep 6: Safety check: 556 mg exceeds standard max of 400 mg per dose\nStep 7: Applied safety limit: Maximum single dose = 400 mg\nStep 8: Final recommended dose = 400 mg (within safe range for adult use)"
+}
+
+Valid prescription medication: {
+  "isValidMedication": true, 
+  "recommendedDose": "10 mg", 
+  "lowRange": "5", 
+  "highRange": "20",
+  "frequency": "once daily",
+  "maxDaily": "20 mg daily",
+  "instructions": "Take at the same time each day, preferably in the morning. Can be taken with or without food.",
+  "calculations": "Step 1: Patient age = 35 years (within adult range)\nStep 2: Patient weight = 97.5 kg (converted from 215 lbs)\nStep 3: Standard starting dose for adults = 10 mg daily\nStep 4: No weight adjustment needed for this medication\nStep 5: Age factor: Adult dose appropriate (no geriatric considerations)\nStep 6: Medical conditions check: No contraindications noted\nStep 7: Final recommended dose = 10 mg once daily"
+}
+
+Invalid medication: {
+  "isValidMedication": false, 
+  "recommendedDose": "Invalid Medication", 
+  "lowRange": "0", 
+  "highRange": "0",
+  "reasoning": "SuperFakeMedX is not a recognized pharmaceutical medication. Please verify the medication name with your healthcare provider."
+}
 
 Respond with ONLY the JSON object:`;
 
-    // Call Gemini API
-    const geminiResponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiApiKey}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }],
-        generationConfig: {
-          temperature: 0.1,
-          topK: 1,
-          topP: 1,
-          maxOutputTokens: 2048,
+    // Function to make Gemini API call
+    const makeGeminiCall = async (apiKey, modelName = 'gemini-1.5-flash') => {
+      console.log(`Making API call to model: ${modelName}`);
+      
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-        safetySettings: [
-          {
-            category: "HARM_CATEGORY_HARASSMENT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+        body: JSON.stringify({
+          contents: [{
+            parts: [{
+              text: prompt
+            }]
+          }],
+          generationConfig: {
+            temperature: 0.1,
+            topK: 1,
+            topP: 1,
+            maxOutputTokens: 2048,
           },
-          {
-            category: "HARM_CATEGORY_HATE_SPEECH",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          },
-          {
-            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-            threshold: "BLOCK_MEDIUM_AND_ABOVE"
-          }
-        ]
-      })
-    });
+          safetySettings: [
+            {
+              category: "HARM_CATEGORY_HARASSMENT",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              category: "HARM_CATEGORY_HATE_SPEECH", 
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            }
+          ]
+        }),
+        signal: AbortSignal.timeout(30000) // 30 second timeout
+      });
+      
+      console.log(`API response status: ${response.status}`);
+      return response;
+    };
 
-    if (!geminiResponse.ok) {
-      console.error('Gemini API error:', await geminiResponse.text());
-      return res.status(500).json({ error: 'Failed to get AI recommendation' });
+    // Call Gemini API with fallback logic
+    let geminiResponse;
+    let usingFallback = false;
+    
+    try {
+      console.log('Attempting primary Gemini API call...');
+      geminiResponse = await makeGeminiCall(primaryApiKey);
+      
+      // Check if response is not ok or if it's a 503 overloaded error
+      if (!geminiResponse.ok) {
+        const errorText = await geminiResponse.text();
+        console.error('Primary Gemini API error:', errorText);
+        throw new Error(`Primary API failed with status ${geminiResponse.status}: ${errorText}`);
+      }
+      
+      // Also check the actual response for error content
+      const responseClone = geminiResponse.clone();
+      const testData = await responseClone.json();
+      if (testData.error) {
+        console.error('Primary API returned error in response:', testData.error);
+        throw new Error(`Primary API error: ${testData.error.message || 'Unknown error'}`);
+      }
+      
+    } catch (primaryError) {
+      console.warn('Primary Gemini API call failed:', primaryError.message);
+      
+      if (fallbackApiKey) {
+        try {
+          console.log('Attempting fallback Gemini API call with Flash 2.0...');
+          geminiResponse = await makeGeminiCall(fallbackApiKey, 'gemini-2.0-flash-exp');
+          usingFallback = true;
+          
+          if (!geminiResponse.ok) {
+            const fallbackErrorText = await geminiResponse.text();
+            console.error('Fallback Gemini API error:', fallbackErrorText);
+            throw new Error(`Fallback API failed with status ${geminiResponse.status}: ${fallbackErrorText}`);
+          }
+          
+          // Check fallback response for errors too
+          const fallbackResponseClone = geminiResponse.clone();
+          const fallbackTestData = await fallbackResponseClone.json();
+          if (fallbackTestData.error) {
+            console.error('Fallback API returned error in response:', fallbackTestData.error);
+            throw new Error(`Fallback API error: ${fallbackTestData.error.message || 'Unknown error'}`);
+          }
+          
+        } catch (fallbackError) {
+          console.error('Both primary and fallback API calls failed');
+          console.error('Primary error:', primaryError.message);
+          console.error('Fallback error:', fallbackError.message);
+          return res.status(500).json({ 
+            error: 'Failed to get AI recommendation from both primary and fallback APIs',
+            details: `Primary: ${primaryError.message}, Fallback: ${fallbackError.message}`
+          });
+        }
+      } else {
+        console.error('Primary API failed and no fallback configured');
+        return res.status(500).json({ 
+          error: 'Failed to get AI recommendation',
+          details: primaryError.message
+        });
+      }
     }
+
+    console.log(`Successfully using ${usingFallback ? 'fallback' : 'primary'} API for dosage calculation`);
 
     const geminiData = await geminiResponse.json();
     const aiResponse = geminiData.candidates[0]?.content?.parts[0]?.text;
@@ -762,7 +888,7 @@ Respond with ONLY the JSON object:`;
       };
     }
 
-    console.log('Dosage calculation completed for:', userProfile.email || 'unknown user');
+    console.log(`Dosage calculation completed for: ${userProfile.email || 'unknown user'} using ${usingFallback ? 'fallback' : 'primary'} API`);
     res.json(dosageResult);
 
   } catch (error) {

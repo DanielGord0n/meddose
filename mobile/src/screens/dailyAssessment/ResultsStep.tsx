@@ -15,6 +15,7 @@ import { theme } from '../../styles/theme';
 
 interface ResultsStepProps {
   dosageResult: {
+    isValidMedication?: boolean;
     recommendedDose: string;
     lowRange: string;
     highRange: string;
@@ -23,6 +24,11 @@ interface ResultsStepProps {
     sources: string[];
     considerations: string[];
     date: string;
+    frequency?: string;
+    maxDaily?: string;
+    instructions?: string;
+    duration?: string;
+    warnings?: string[];
     medication?: string;
     userProfile?: any;
     assessmentData?: any;
@@ -115,10 +121,14 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
   }
 
   // Check if the recommendation is a fallback/error recommendation
+  const isInvalidMedication = dosageResult.isValidMedication === false || 
+                              dosageResult.recommendedDose === 'Invalid Medication';
+  
   const isErrorRecommendation = !dosageResult.recommendedDose || 
                                 dosageResult.recommendedDose === 'N/A' ||
                                 dosageResult.recommendedDose.toLowerCase().includes('consult') || 
                                 dosageResult.recommendedDose.toLowerCase().includes('healthcare') ||
+                                isInvalidMedication ||
                                 dosageResult.lowRange === 'N/A' ||
                                 dosageResult.highRange === 'N/A' ||
                                 (dosageResult.lowRange && dosageResult.highRange && 
@@ -219,6 +229,26 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
             <Text style={styles.faqText}>To learn more visit our FAQ</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Instructions Section */}
+        {dosageResult.instructions && !isErrorRecommendation && (
+          <View style={styles.instructionsContainer}>
+            <Text style={styles.instructionsTitle}>Instructions</Text>
+            <Text style={styles.instructionsText}>{cleanDisplayText(dosageResult.instructions)}</Text>
+            {dosageResult.frequency && (
+              <Text style={styles.frequencyText}>
+                <Text style={styles.frequencyLabel}>Frequency: </Text>
+                {cleanDisplayText(dosageResult.frequency)}
+              </Text>
+            )}
+            {dosageResult.maxDaily && (
+              <Text style={styles.maxDailyText}>
+                <Text style={styles.maxDailyLabel}>Maximum: </Text>
+                {cleanDisplayText(dosageResult.maxDaily)}
+              </Text>
+            )}
+          </View>
+        )}
 
         {/* AI Analysis Section */}
         <View style={styles.analysisContainer}>
@@ -615,6 +645,45 @@ const styles = StyleSheet.create({
     color: theme.colors.primary,
     textAlign: 'center',
     textDecorationLine: 'underline',
+  },
+  instructionsContainer: {
+    paddingHorizontal: theme.spacing[6],
+    marginBottom: theme.spacing[6],
+    padding: theme.spacing[4],
+    backgroundColor: theme.colors.backgroundLight,
+    borderRadius: theme.borderRadius.lg,
+    marginHorizontal: theme.spacing[4],
+  },
+  instructionsTitle: {
+    fontSize: theme.typography.fontSize.xl,
+    fontWeight: '700',
+    color: theme.colors.text.primary,
+    marginBottom: theme.spacing[4],
+  },
+  instructionsText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.fontSize.base * 1.5,
+    marginBottom: theme.spacing[3],
+  },
+  frequencyText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.fontSize.base * 1.5,
+    marginBottom: theme.spacing[2],
+  },
+  frequencyLabel: {
+    fontWeight: '600',
+    color: theme.colors.text.primary,
+  },
+  maxDailyText: {
+    fontSize: theme.typography.fontSize.base,
+    color: theme.colors.text.secondary,
+    lineHeight: theme.typography.fontSize.base * 1.5,
+  },
+  maxDailyLabel: {
+    fontWeight: '600',
+    color: theme.colors.text.primary,
   },
   analysisContainer: {
     paddingHorizontal: theme.spacing[6],
