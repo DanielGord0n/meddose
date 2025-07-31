@@ -158,14 +158,21 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                   style={styles.weightInput}
                   value={currentWeight}
                   onChangeText={(text) => {
-                    // Only allow integers, no decimals
-                    const numericText = text.replace(/[^0-9]/g, '');
-                    setCurrentWeight(numericText.replace(/^0+/, '') || '');
+                    // Allow numbers and one decimal point
+                    const numericText = text.replace(/[^0-9.]/g, '');
+                    // Ensure only one decimal point
+                    const parts = numericText.split('.');
+                    if (parts.length > 2) {
+                      const validText = parts[0] + '.' + parts.slice(1).join('');
+                      setCurrentWeight(validText);
+                    } else {
+                      setCurrentWeight(numericText);
+                    }
                   }}
                   placeholder=""
                   placeholderTextColor={theme.colors.text.tertiary}
                   keyboardType="numeric"
-                  maxLength={4}
+                  maxLength={6}
                 />
                 
                 <View style={styles.underline} />
