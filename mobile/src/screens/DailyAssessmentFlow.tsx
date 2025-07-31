@@ -106,6 +106,20 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [dosageResult, setDosageResult] = useState<any>(historicalAssessment?.dosageResult || null);
 
+  // Jump to results step when viewing historical assessment
+  useEffect(() => {
+    if (historicalAssessment) {
+      // Set assessment data from historical data
+      setAssessmentData(historicalAssessment.assessmentData);
+      // Find the index of the results step and jump to it
+      const newSteps = getSteps(historicalAssessment.assessmentData);
+      const resultsIndex = newSteps.findIndex(step => step === 'results');
+      if (resultsIndex !== -1) {
+        setCurrentStep(resultsIndex);
+      }
+    }
+  }, [historicalAssessment]);
+
   // Update steps whenever relevant assessment data changes
   useEffect(() => {
     const newSteps = getSteps(assessmentData);
@@ -345,7 +359,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
           (async () => {
             try {
               // Replace with your actual API call logic
-              const result = await fetch('http://10.0.2.2:5000/api/calculate-dosage', {
+              const result = await fetch('http://localhost:3001/api/calculate-dosage', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ assessmentData, userProfile }),

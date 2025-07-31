@@ -381,6 +381,8 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
             </View>
           )}
 
+          {/* Sources and References */}
+
           {/* Mathematical Calculation */}
           <View style={styles.analysisSection}>
             <View style={styles.sectionHeader}>

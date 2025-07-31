@@ -20,7 +20,7 @@ export const checkServerConnection = async () => {
     const timeout = setTimeout(() => controller.abort(), 5000);
 
     try {
-      const response = await fetch('http://10.0.2.2:5000/api/health', {
+      const response = await fetch('http://localhost:3001/api/health', {
         method: 'GET',
         signal: controller.signal,
       });
