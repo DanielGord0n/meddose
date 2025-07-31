@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image, Modal } from 'react-native';
 import { theme } from '../../styles/theme';
+import { NavigationButton } from '../../components/NavigationButton';
 
 interface ActivityStepProps {
   value: string;
@@ -29,13 +30,11 @@ export const ActivityStep: React.FC<ActivityStepProps> = ({ value, onNext, onBac
   <SafeAreaView style={styles.container}>
   <Animated.View style={[styles.content, { opacity: fadeAnim }]}> 
   <View style={styles.header}>
-  <TouchableOpacity style={styles.backButton} onPress={onBack}>
-  <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
-  </TouchableOpacity>
+  <NavigationButton type="back" onPress={onBack} />
   <View style={styles.progressContainer}>
-  <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+  <Text style={styles.questionCounter}>Question {stepNumber} of 11</Text>
   <View style={styles.progressBar}>
-  <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+  <View style={[styles.progressFill, { width: `${(stepNumber / 11) * 100}%` }]} />
   </View>
   </View>
   <TouchableOpacity 
@@ -73,13 +72,11 @@ export const ActivityStep: React.FC<ActivityStepProps> = ({ value, onNext, onBac
 
         <View style={styles.spacer} />
 
-        <TouchableOpacity
-          style={[styles.continueButton, !selected && styles.continueButtonDisabled]}
+        <NavigationButton
+          type="next"
           onPress={() => selected && onNext(selected)}
           disabled={!selected}
-        >
-          <Text style={[styles.continueButtonText, !selected && styles.continueButtonTextDisabled]}>Next</Text>
-        </TouchableOpacity>
+        />
       {/* Info Modal */}
       <Modal
         visible={showInfoModal}
@@ -109,15 +106,12 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.background },
   content: { flex: 1, paddingHorizontal: theme.spacing[6] },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: theme.spacing[4], marginBottom: theme.spacing[8] },
-  backButton: { width: 40, height: 40, borderRadius: theme.borderRadius.base, backgroundColor: theme.colors.backgroundLight, justifyContent: 'center', alignItems: 'center' },
-  backIcon: { width: 20, height: 20, tintColor: theme.colors.text.primary },
   progressContainer: { flex: 1, alignItems: 'center', paddingHorizontal: theme.spacing[4] },
   questionCounter: { fontSize: theme.typography.fontSize.sm, fontWeight: '600', color: theme.colors.text.secondary, marginBottom: theme.spacing[2] },
   progressBar: { width: '100%', height: 4, backgroundColor: theme.colors.gray[200], borderRadius: theme.borderRadius.full },
   progressFill: { height: '100%', backgroundColor: theme.colors.primary, borderRadius: theme.borderRadius.full },
   infoButton: { width: 40, height: 40, borderRadius: theme.borderRadius.base, backgroundColor: theme.colors.backgroundLight, justifyContent: 'center', alignItems: 'center' },
   infoIcon: { width: 20, height: 20, tintColor: theme.colors.text.secondary },
-  // Modal styles (copied for consistency)
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -155,8 +149,4 @@ const styles = StyleSheet.create({
   optionSubtitle: { fontSize: theme.typography.fontSize.sm, color: theme.colors.text.secondary },
   optionSubtitleSelected: { color: theme.colors.text.inverse },
   spacer: { flex: 1 },
-  continueButton: { backgroundColor: theme.colors.primary, borderRadius: theme.borderRadius.lg, paddingVertical: theme.spacing[5], alignItems: 'center', marginBottom: theme.spacing[8] },
-  continueButtonDisabled: { backgroundColor: theme.colors.gray[300] },
-  continueButtonText: { fontSize: theme.typography.fontSize.lg, fontWeight: '700', color: theme.colors.text.inverse },
-  continueButtonTextDisabled: { color: theme.colors.text.tertiary },
 });

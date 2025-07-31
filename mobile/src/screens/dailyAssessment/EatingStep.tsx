@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image, Modal } from 'react-native';
 import { theme } from '../../styles/theme';
+import { NavigationButton } from '../../components/NavigationButton';
 
 interface EatingStepProps {
   value: string;
@@ -29,13 +30,11 @@ export const EatingStep: React.FC<EatingStepProps> = ({ value, onNext, onBack, s
   <SafeAreaView style={styles.container}>
   <Animated.View style={[styles.content, { opacity: fadeAnim }]}> 
   <View style={styles.header}>
-  <TouchableOpacity style={styles.backButton} onPress={onBack}>
-  <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
-  </TouchableOpacity>
+  <NavigationButton type="back" onPress={onBack} style={styles.backButton} />
   <View style={styles.progressContainer}>
-  <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+  <Text style={styles.questionCounter}>Question {stepNumber} of 11</Text>
   <View style={styles.progressBar}>
-  <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+  <View style={[styles.progressFill, { width: `${(stepNumber / 11) * 100}%` }]} />
   </View>
   </View>
   <TouchableOpacity 
@@ -70,13 +69,11 @@ export const EatingStep: React.FC<EatingStepProps> = ({ value, onNext, onBack, s
 
         <View style={styles.spacer} />
 
-        <TouchableOpacity
-          style={[styles.continueButton, !selected && styles.continueButtonDisabled]}
+        <NavigationButton
+          type="next"
           onPress={() => selected && onNext(selected)}
-          disabled={!selected}
-        >
-          <Text style={[styles.continueButtonText, !selected && styles.continueButtonTextDisabled]}>Next</Text>
-        </TouchableOpacity>
+          style={[!selected && styles.continueButtonDisabled]}
+        />
       {/* Info Modal */}
       <Modal
         visible={showInfoModal}

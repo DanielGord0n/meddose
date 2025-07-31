@@ -18,6 +18,8 @@ interface SideEffectsStepProps {
   sideEffectsDetails: string;
   onNext: (experienced: string, details: string) => void;
   onBack: () => void;
+  stepNumber: number;
+  totalSteps: number;
 }
 
 export const SideEffectsStep: React.FC<SideEffectsStepProps> = ({
@@ -28,6 +30,8 @@ export const SideEffectsStep: React.FC<SideEffectsStepProps> = ({
   sideEffectsDetails,
   onNext,
   onBack,
+  stepNumber,
+  totalSteps,
 }) => {
   const [selectedOption, setSelectedOption] = useState(sideEffectsExperienced);
   const [details, setDetails] = useState(sideEffectsDetails);
@@ -68,6 +72,15 @@ export const SideEffectsStep: React.FC<SideEffectsStepProps> = ({
             style={styles.backIcon}
           />
         </TouchableOpacity>
+        
+        <View style={styles.progressContainer}>
+          <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+          </View>
+        </View>
+        
+        <View style={{ width: 40 }} />
       </View>
 
       <View style={styles.content}>
@@ -145,6 +158,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[6],
     paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  progressContainer: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[4],
+  },
+  questionCounter: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: '600',
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[2],
+  },
+  progressBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: theme.colors.gray[200],
+    borderRadius: theme.borderRadius.full,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.full,
   },
   backButton: {
     width: 40,

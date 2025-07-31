@@ -107,7 +107,7 @@ export const AppNavigator: React.FC = () => {
   const fetchHistory = async () => {
     try {
       const token = await storage.getToken();
-      const res = await fetch('http://localhost:3001/api/history', {
+      const res = await fetch('http://10.0.2.2:5000/api/history', {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -247,9 +247,9 @@ export const AppNavigator: React.FC = () => {
 
   const handleLoginSuccess = async (authResponse: any) => {
     try {
+      console.log('handleLoginSuccess called with:', authResponse);
       // Clear previous user data before setting new user
       clearUserData();
-      
       await storage.setToken(authResponse.token);
       await storage.setUserData(authResponse.user);
       setCurrentUser(authResponse.user);
@@ -284,7 +284,20 @@ export const AppNavigator: React.FC = () => {
         email: authResponse.user.email || '',
         password: '', // Don't store password
       }));
-      navigateTo('dashboard');
+      // Check if user profile is complete
+      const requiredFields = [
+        'firstName', 'lastName', 'biologicalSex', 'birthYear', 'weight', 'weightUnit', 'height', 'heightUnit'
+      ];
+      const isProfileComplete = requiredFields.every(
+        (field) => authResponse.user[field] && String(authResponse.user[field]).trim() !== ''
+      );
+      if (isProfileComplete) {
+        console.log('Login success, navigating to dashboard');
+        navigateTo('dashboard');
+      } else {
+        console.log('Login success, but profile incomplete. Navigating to profile completion.');
+        navigateTo('profile');
+      }
     } catch (error) {
       console.error('Error handling login success:', error);
       Alert.alert('Error', 'Something went wrong. Please try again.');
@@ -816,7 +829,7 @@ If you have questions about this Privacy Policy, contact us at support@aptamer-t
                 try {
                   const token = await storage.getToken();
                   console.log('Saving assessment: token =', token);
-                  const response = await fetch('http://localhost:3001/api/history', {
+                  const response = await fetch('http://10.0.2.2:5000/api/history', {
                     method: 'POST',
                     headers: {
                       'Content-Type': 'application/json',

@@ -9,6 +9,7 @@ import {
   TextInput,
 } from 'react-native';
 import { theme } from '../../styles/theme';
+import { NavigationButton } from '../../components/NavigationButton';
 
 interface PreviouslyTakenStepProps {
   selectedMedication: string;
@@ -16,6 +17,8 @@ interface PreviouslyTakenStepProps {
   previousMedicationName: string;
   onNext: (previouslyTaken: string, medicationName: string) => void;
   onBack: () => void;
+  stepNumber: number;
+  totalSteps: number;
 }
 
 export const PreviouslyTakenStep: React.FC<PreviouslyTakenStepProps> = ({
@@ -24,6 +27,8 @@ export const PreviouslyTakenStep: React.FC<PreviouslyTakenStepProps> = ({
   previousMedicationName,
   onNext,
   onBack,
+  stepNumber,
+  totalSteps,
 }) => {
   const [selectedOption, setSelectedOption] = useState(previouslyTakenMedication);
   const [medicationName, setMedicationName] = useState(previousMedicationName);
@@ -50,12 +55,16 @@ export const PreviouslyTakenStep: React.FC<PreviouslyTakenStepProps> = ({
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <Image
-            source={require('../../../assets/images/chevron-left-5-1-4.png')}
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
+        <NavigationButton type="back" onPress={onBack} style={styles.backButton} />
+        
+        <View style={styles.progressContainer}>
+          <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+          </View>
+        </View>
+        
+        <View style={{ width: 40 }} />
       </View>
 
       <View style={styles.content}>
@@ -99,23 +108,11 @@ export const PreviouslyTakenStep: React.FC<PreviouslyTakenStepProps> = ({
           </View>
         )}
 
-        <TouchableOpacity
-          style={[
-            styles.nextButton,
-            !canProceed() && styles.disabledButton,
-          ]}
+        <NavigationButton
+          type="next"
           onPress={handleNext}
           disabled={!canProceed()}
-        >
-          <Text
-            style={[
-              styles.nextButtonText,
-              !canProceed() && styles.disabledButtonText,
-            ]}
-          >
-            Next
-          </Text>
-        </TouchableOpacity>
+        />
       </View>
     </SafeAreaView>
   );
@@ -130,6 +127,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing[6],
     paddingTop: theme.spacing[2],
     paddingBottom: theme.spacing[4],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  progressContainer: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing[4],
+  },
+  questionCounter: {
+    fontSize: theme.typography.fontSize.sm,
+    fontWeight: '600',
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing[2],
+  },
+  progressBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: theme.colors.gray[200],
+    borderRadius: theme.borderRadius.full,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.full,
   },
   backButton: {
     width: 40,
@@ -206,22 +228,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: theme.colors.border.light,
   },
-  nextButton: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing[4],
-    paddingHorizontal: theme.spacing[8],
-    borderRadius: theme.borderRadius.xl,
-    alignItems: 'center',
-  },
-  disabledButton: {
-    backgroundColor: theme.colors.gray[300],
-  },
-  nextButtonText: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  disabledButtonText: {
-    color: theme.colors.text.tertiary,
-  },
+
 });

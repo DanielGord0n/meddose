@@ -1,117 +1,113 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, Animated } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, Animated, Image } from 'react-native';
 import { theme } from '../../styles/theme';
 
 export const LoadingStep: React.FC = () => {
-  const [progress, setProgress] = useState(0);
-  const [loadingText, setLoadingText] = useState('Analyzing your health data...');
+  const [loadingText, setLoadingText] = useState('Analyzing health data...');
+  const fadeAnim = useRef(new Animated.Value(0)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const loadingBarWidth = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Start the pulsing animation
-    const startPulsing = () => {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    };
+    // Loading bar animation sequence
+    Animated.sequence([
+      // Initial fade in
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      // Progress bar animation
+      Animated.timing(loadingBarWidth, {
+        toValue: 1,
+        duration: 12000, // Total duration for loading
+        useNativeDriver: false,
+      })
+    ]).start();
 
-    // Progress simulation with realistic steps
-    const progressSteps = [
-      { percent: 15, text: 'Analyzing your health data...', delay: 600 },
-      { percent: 35, text: 'Processing medication interactions...', delay: 800 },
-      { percent: 55, text: 'Consulting AI medical assistant...', delay: 1000 },
-      { percent: 75, text: 'Calculating optimal dosage...', delay: 900 },
-      { percent: 90, text: 'Verifying safety parameters...', delay: 700 },
-      { percent: 100, text: 'Finalizing your results...', delay: 500 },
-    ];
-
-    let currentStep = 0;
-    let stepTimeout: NodeJS.Timeout;
-
-    const updateProgress = () => {
-      if (currentStep < progressSteps.length) {
-        const step = progressSteps[currentStep];
-        
-        // Update text first
-        setLoadingText(step.text);
-        
-        // Animate progress smoothly
+    // Shimmer effect animation
+    Animated.loop(
+      Animated.sequence([
         Animated.timing(progressAnim, {
-          toValue: step.percent / 100,
-          duration: step.delay,
+          toValue: 1,
+          duration: 1500,
           useNativeDriver: false,
-        }).start();
-        
-        // Update percentage display gradually
-        const startPercent = progress;
-        const targetPercent = step.percent;
-        const duration = step.delay;
-        const startTime = Date.now();
-        
-        const updatePercentage = () => {
-          const elapsed = Date.now() - startTime;
-          const progressRatio = Math.min(elapsed / duration, 1);
-          const currentPercent = Math.round(startPercent + (targetPercent - startPercent) * progressRatio);
-          setProgress(currentPercent);
-          
-          if (progressRatio < 1) {
-            requestAnimationFrame(updatePercentage);
-          }
-        };
-        
-        updatePercentage();
-        
-        currentStep++;
-        
-        // Schedule next update
-        stepTimeout = setTimeout(updateProgress, step.delay + 100);
-      }
-    };
+        }),
+        Animated.timing(progressAnim, {
+          toValue: 0,
+          duration: 1500,
+          useNativeDriver: false,
+        }),
+      ])
+    ).start();
 
-    startPulsing();
-    updateProgress();
+    // Update loading text with a professional message
+    const messages = [
+      'Analyzing personal health factors...',
+      'Evaluating medical parameters...',
+      'Computing optimal dosage...',
+      'Generating personalized recommendations...'
+    ];
+    
+    let currentIndex = 0;
+    const textInterval = setInterval(() => {
+      currentIndex = (currentIndex + 1) % messages.length;
+      setLoadingText(messages[currentIndex]);
+    }, 3000);
 
     return () => {
-      pulseAnim.stopAnimation();
+      clearInterval(textInterval);
+      fadeAnim.stopAnimation();
       progressAnim.stopAnimation();
-      if (stepTimeout) clearTimeout(stepTimeout);
+      loadingBarWidth.stopAnimation();
     };
   }, []);
 
-  // Create animated progress bar
-  const progressWidth = progressAnim.interpolate({
+  // Calculate the shimmer gradient position
+  const shimmerTranslate = progressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
+    outputRange: ['-100%', '100%'],
   });
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.loadingContainer}>
-          <Animated.View style={[styles.progressCircle, { transform: [{ scale: pulseAnim }] }]}>
-            <Text style={styles.progressText}>{progress}%</Text>
-          </Animated.View>
+        <Animated.View 
+          style={[
+            styles.loadingContainer,
+            { opacity: fadeAnim }
+          ]}
+        >
+          <Image 
+            source={require('../../../assets/images/aptamer-logo-2-removebg-preview-1-2.png')}
+            style={styles.logo}
+          />
           
           <View style={styles.progressBarContainer}>
-            <View style={styles.progressBarBackground}>
-              <Animated.View style={[styles.progressBarFill, { width: progressWidth }]} />
-            </View>
+            <Animated.View 
+              style={[
+                styles.progressBarFill,
+                { width: loadingBarWidth.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0%', '100%']
+                  })
+                }
+              ]}
+            />
+            <Animated.View 
+              style={[
+                styles.shimmer,
+                {
+                  transform: [{ translateX: shimmerTranslate }]
+                }
+              ]}
+            />
           </View>
           
-          <Text style={styles.loadingTitle}>{loadingText}</Text>
-        </View>
+          <Animated.View style={styles.textContainer}>
+            <Text style={styles.loadingTitle}>{loadingText}</Text>
+          </Animated.View>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
@@ -131,45 +127,50 @@ const styles = StyleSheet.create({
   loadingContainer: {
     alignItems: 'center',
     width: '100%',
-  },
-  progressCircle: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    borderWidth: 6,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: theme.spacing[8],
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    flex: 1,
   },
-  progressText: {
-    fontSize: theme.typography.fontSize['4xl'],
-    fontWeight: '700',
-    color: '#ffffff',
+  logo: {
+    width: 120,
+    height: 120,
+    marginBottom: theme.spacing[8],
+    tintColor: '#ffffff',
   },
   progressBarContainer: {
     width: '80%',
-    marginBottom: theme.spacing[8],
-  },
-  progressBarBackground: {
-    width: '100%',
-    height: 6,
+    height: 8,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 3,
+    borderRadius: 4,
     overflow: 'hidden',
+    marginBottom: theme.spacing[8],
   },
   progressBarFill: {
     height: '100%',
     backgroundColor: '#ffffff',
-    borderRadius: 3,
+    borderRadius: 4,
+  },
+  shimmer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0.3,
+    backgroundColor: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent)',
+  },
+  textContainer: {
+    alignItems: 'center',
+    marginTop: theme.spacing[4],
   },
   loadingTitle: {
-    fontSize: theme.typography.fontSize.xl,
+    fontSize: theme.typography.fontSize.lg,
     fontWeight: '600',
     color: '#ffffff',
     textAlign: 'center',
     paddingHorizontal: theme.spacing[4],
-    lineHeight: theme.typography.fontSize.xl * 1.3,
+    lineHeight: theme.typography.fontSize.lg * 1.3,
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
 });

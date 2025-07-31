@@ -9,11 +9,14 @@ import {
   Modal,
 } from 'react-native';
 import { moodOptions } from '../../lib/options';
+import { NavigationButton } from '../components/NavigationButton';
 
 interface MoodScreenProps {
   value: string;
   onNext: (mood: string) => void;
   onBack: () => void;
+  stepNumber: number;
+  totalSteps: number;
 }
 
 const moodEmojis = {
@@ -36,6 +39,8 @@ export const MoodScreen: React.FC<MoodScreenProps> = ({
   value,
   onNext,
   onBack,
+  stepNumber,
+  totalSteps,
 }) => {
   const [selectedMood, setSelectedMood] = useState<string>(value || '');
   const [showInfoModal, setShowInfoModal] = useState(false);
@@ -53,13 +58,13 @@ export const MoodScreen: React.FC<MoodScreenProps> = ({
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Image
-            source={require('../../assets/images/chevron-left-5-1-4.png')}
-            style={styles.backIcon}
-          />
-        </TouchableOpacity>
-        <Text style={styles.title}>How are you feeling?</Text>
+        <NavigationButton type="back" onPress={onBack} />
+        <View style={styles.progressContainer}>
+          <Text style={styles.progressText}>Question {stepNumber} of {totalSteps}</Text>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+          </View>
+        </View>
         <TouchableOpacity 
           style={styles.infoButton}
           onPress={() => setShowInfoModal(true)}
@@ -110,16 +115,11 @@ export const MoodScreen: React.FC<MoodScreenProps> = ({
           ))}
         </View>
 
-        <TouchableOpacity
-          style={[
-            styles.nextButton,
-            !isNextEnabled() && styles.nextButtonDisabled,
-          ]}
+        <NavigationButton
+          type="next"
           onPress={handleNext}
           disabled={!isNextEnabled()}
-        >
-          <Text style={styles.nextButtonText}>Continue</Text>
-        </TouchableOpacity>
+        />
       </View>
     {/* Info Modal */}
       <Modal
@@ -160,27 +160,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#e9ecef',
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: '#f8f9fa',
-    justifyContent: 'center',
+  progressContainer: {
+    flex: 1,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
-  backIcon: {
-    width: 20,
-    height: 20,
-    tintColor: '#2d3748',
+  progressText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4a5568',
+    marginBottom: 8,
   },
+  progressBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: '#e2e8f0',
+    borderRadius: 2,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#3ba99c',
+    borderRadius: 2,
+  },
+
   title: {
     fontSize: 18,
     fontWeight: '700',
@@ -285,19 +286,5 @@ const styles = StyleSheet.create({
     color: '#2d3748',
     fontWeight: '500',
   },
-  nextButton: {
-    backgroundColor: '#3ba99c',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-  nextButtonDisabled: {
-    backgroundColor: '#a0aec0',
-  },
-  nextButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
+
 });

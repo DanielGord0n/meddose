@@ -11,6 +11,7 @@ import {
   Dimensions,
   Modal,
 } from 'react-native';
+import { NavigationButton } from '../components/NavigationButton';
 import { theme } from '../styles/theme';
 import { generateBirthYears, getDefaultBirthYear, getAgeFromBirthYear } from '../../lib/smartDefaults';
 
@@ -182,12 +183,7 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Image
-              source={require('../../assets/images/chevron-left-5-1-4.png')}
-              style={styles.backIcon}
-            />
-          </TouchableOpacity>
+          <NavigationButton type="back" onPress={onBack} style={styles.backButton} />
 
           <View style={styles.progressContainer}>
             <Text style={styles.questionCounter}>Question 3 of 6</Text>
@@ -343,24 +339,11 @@ export const AgeScreen: React.FC<AgeScreenProps> = ({
               },
             ]}
           >
-            <TouchableOpacity
-              style={[
-                styles.continueButton,
-                !isValid && styles.continueButtonDisabled,
-              ]}
+            <NavigationButton
+              type="next"
               onPress={handleNext}
-              disabled={!isValid}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.continueButtonText,
-                  !isValid && styles.continueButtonTextDisabled,
-                ]}
-              >
-                Next
-              </Text>
-            </TouchableOpacity>
+              style={[!isValid && styles.continueButtonDisabled]}
+            />
           </Animated.View>
         )}
       </Animated.View>

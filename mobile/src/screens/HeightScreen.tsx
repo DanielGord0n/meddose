@@ -14,6 +14,7 @@ import {
   Keyboard,
   Modal,
 } from 'react-native';
+import { NavigationButton } from '../components/NavigationButton';
 import { theme } from '../styles/theme';
 import {
   getDefaultHeightUnit,
@@ -221,12 +222,7 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
           >
             {/* Header */}
             <View style={styles.header}>
-              <TouchableOpacity style={styles.backButton} onPress={onBack}>
-                <Image
-                  source={require('../../assets/images/chevron-left-5-1-4.png')}
-                  style={styles.backIcon}
-                />
-              </TouchableOpacity>
+              <NavigationButton type="back" onPress={onBack} style={styles.backButton} />
 
               <View style={styles.progressContainer}>
                 <Text style={styles.questionCounter}>Question 5 of 6</Text>
@@ -355,24 +351,11 @@ export const HeightScreen: React.FC<HeightScreenProps> = ({
                 },
               ]}
             >
-              <TouchableOpacity
-                style={[
-                  styles.continueButton,
-                  !isValid && styles.continueButtonDisabled,
-                ]}
+              <NavigationButton
+                type="next"
                 onPress={handleNext}
-                disabled={!isValid}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.continueButtonText,
-                    !isValid && styles.continueButtonTextDisabled,
-                  ]}
-                >
-                  Next
-                </Text>
-              </TouchableOpacity>
+                style={[!isValid && styles.continueButtonDisabled]}
+              />
             </Animated.View>
           </Animated.View>
         </TouchableWithoutFeedback>

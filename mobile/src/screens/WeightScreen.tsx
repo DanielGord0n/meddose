@@ -15,6 +15,7 @@ import {
   Modal,
 } from 'react-native';
 import { theme } from '../styles/theme';
+import { NavigationButton } from '../components/NavigationButton';
 import {
   getDefaultWeightUnit,
   validateWeight,
@@ -121,12 +122,7 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
           >
             {/* Header */}
             <View style={styles.header}>
-              <TouchableOpacity style={styles.backButton} onPress={onBack}>
-                <Image
-                  source={require('../../assets/images/chevron-left-5-1-4.png')}
-                  style={styles.backIcon}
-                />
-              </TouchableOpacity>
+              <NavigationButton type="back" onPress={onBack} />
 
               <View style={styles.progressContainer}>
                 <Text style={styles.questionCounter}>Question 4 of 6</Text>
@@ -216,7 +212,6 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
             {/* Spacer */}
             <View style={styles.spacer} />
 
-            {/* Continue Button */}
             <Animated.View
               style={[
                 styles.buttonContainer,
@@ -225,24 +220,11 @@ export const WeightScreen: React.FC<WeightScreenProps> = ({
                 },
               ]}
             >
-              <TouchableOpacity
-                style={[
-                  styles.continueButton,
-                  !isValid && styles.continueButtonDisabled,
-                ]}
+              <NavigationButton
+                type="next"
                 onPress={handleNext}
                 disabled={!isValid}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.continueButtonText,
-                    !isValid && styles.continueButtonTextDisabled,
-                  ]}
-                >
-                  Next
-                </Text>
-              </TouchableOpacity>
+              />
             </Animated.View>
           </Animated.View>
         </TouchableWithoutFeedback>
@@ -293,20 +275,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing[4],
     marginBottom: theme.spacing[8],
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.borderRadius.base,
-    backgroundColor: theme.colors.backgroundLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...theme.shadows.sm,
-  },
-  backIcon: {
-    width: 20,
-    height: 20,
-    tintColor: theme.colors.text.primary,
-  },
+
   progressContainer: {
     flex: 1,
     alignItems: 'center',
@@ -427,27 +396,7 @@ const styles = StyleSheet.create({
   buttonContainer: {
     paddingBottom: theme.spacing[8],
   },
-  continueButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: theme.spacing[5],
-    paddingHorizontal: theme.spacing[6],
-    ...theme.shadows.lg,
-  },
-  continueButtonDisabled: {
-    backgroundColor: theme.colors.gray[300],
-  },
-  continueButtonText: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: '700',
-    color: theme.colors.text.inverse,
-  },
-  continueButtonTextDisabled: {
-    color: theme.colors.text.tertiary,
-  },
+
   buttonArrow: {
     width: 24,
     height: 24,

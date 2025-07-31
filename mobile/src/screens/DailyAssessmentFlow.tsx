@@ -1,15 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  SafeAreaView,
-  Animated,
-  Image,
-  Alert,
-} from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { SafeAreaView, StyleSheet, Alert } from 'react-native';
 import { theme } from '../styles/theme';
 import { isOverTheCounterMedication } from '../../lib/medications';
 import { MedicationsScreen } from './MedicationsScreen';
@@ -59,50 +49,17 @@ interface AssessmentData {
   additionalInformation: string;
 }
 
-export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
-  userName,
-  userProfile,
-  onComplete,
-  onBack,
-  historicalAssessment,
-}) => {
-  // Helper function to get steps based on medication type
-  const getStepsForMedication = (medicationName: string) => {
-    const baseSteps = ['medicationSelection'];
-    
-    if (medicationName && !isOverTheCounterMedication(medicationName)) {
-      // Prescription medication - include prescription-related steps
-      baseSteps.push('validPrescription', 'prescribedDosage');
-    }
-    
-    // Common steps for all medications
-    baseSteps.push(
-      'previouslyTaken',
-      'sideEffects',
-      'mood', 
-      'recentMedication',
-      'medications', // Always included, but conditionally rendered
-      'eating',
-      'activity',
-      'sleep',
-      'symptoms',
-      'additionalInfo',
-      'loading',
-      'results'
-    );
-    
-    return baseSteps;
-  };
-
-  const [steps, setSteps] = useState([
-    'medicationSelection',
-    'validPrescription',
-    'prescribedDosage',
+const getSteps = (data: AssessmentData) => {
+  const steps = ['medicationSelection'];
+  if (data.selectedMedication && !isOverTheCounterMedication(data.selectedMedication)) {
+    steps.push('validPrescription', 'prescribedDosage');
+  }
+  steps.push(
+    'mood',
     'previouslyTaken',
     'sideEffects',
-    'mood', 
     'recentMedication',
-    'medications', // Always included, but conditionally rendered
+    'medications',
     'eating',
     'activity',
     'sleep',
@@ -110,10 +67,26 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     'additionalInfo',
     'loading',
     'results'
-  ]);
+  );
+  // Filter out steps that should be skipped, but keep 'loading' and 'results'
+  return steps.filter(step => {
+    if ((step === 'validPrescription' || step === 'prescribedDosage') && isOverTheCounterMedication(data.selectedMedication)) {
+      return false;
+    }
+    if (step === 'medications' && data.recentMedication === 'no') {
+      return false;
+    }
+    return true;
+  });
+};
 
-  // If viewing historical assessment, start directly at results
-  const [currentStep, setCurrentStep] = useState(historicalAssessment ? steps.length - 1 : 0);
+export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
+  userName,
+  userProfile,
+  onComplete,
+  onBack,
+  historicalAssessment,
+}) => {
   const [assessmentData, setAssessmentData] = useState<AssessmentData>({
     selectedMedication: '',
     hasValidPrescription: '',
@@ -131,196 +104,47 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     symptoms: [],
     additionalInformation: '',
   });
-
-  // Update steps when medication changes
-  useEffect(() => {
-    if (assessmentData.selectedMedication) {
-      const newSteps = getStepsForMedication(assessmentData.selectedMedication);
-      setSteps(newSteps);
-      
-      // If current step is no longer valid (e.g., OTC medication skipping prescription steps)
-      const currentStepName = steps[currentStep];
-      if (!newSteps.includes(currentStepName)) {
-        // Find the next valid step
-        const currentStepInNewFlow = newSteps.findIndex(step => 
-          newSteps.indexOf(step) > newSteps.indexOf('medicationSelection')
-        );
-        if (currentStepInNewFlow !== -1) {
-          setCurrentStep(Math.max(1, currentStepInNewFlow)); // At least step 1 (after medication selection)
-        }
-      }
-    }
-  }, [assessmentData.selectedMedication]);
-  const [dosageResult, setDosageResult] = useState<any>(
-    historicalAssessment?.dosageResult || null
-  );
   const [isLoading, setIsLoading] = useState(false);
+  const [steps, setSteps] = useState(getSteps(assessmentData));
+  const initialTotalStepsRef = React.useRef(0);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [dosageResult, setDosageResult] = useState<any>(historicalAssessment?.dosageResult || null);
 
-  // Handle step adjustments when conditions change
+  // Update steps whenever relevant assessment data changes
   useEffect(() => {
-    const currentStepName = steps[currentStep];
-    
-    // If we're on prescribed dosage step but user said "no" to valid prescription, skip to previously taken
-    // (Note: OTC medications will have hasValidPrescription = 'otc' so they won't skip)
-    if (currentStepName === 'prescribedDosage' && assessmentData.hasValidPrescription === 'no') {
-      const nextStepIndex = steps.indexOf('previouslyTaken');
-      setCurrentStep(nextStepIndex);
+    const newSteps = getSteps(assessmentData);
+    setSteps(newSteps);
+  }, [assessmentData.selectedMedication, assessmentData.recentMedication]);
+
+  useEffect(() => {
+    if (currentStep >= steps.length) {
+      setCurrentStep(steps.length - 1);
     }
-    
-    // If we're on medications step but user said "no" to recent medications, skip to eating
-    if (currentStepName === 'medications' && assessmentData.recentMedication === 'no') {
-      const eatingStepIndex = steps.indexOf('eating');
-      setCurrentStep(eatingStepIndex);
-    }
-  }, [currentStep, assessmentData.recentMedication, assessmentData.hasValidPrescription]);
+  }, [steps, currentStep]);
 
   const updateAssessmentData = (key: keyof AssessmentData, value: any) => {
-    setAssessmentData(prev => ({
-      ...prev,
-      [key]: value
-    }));
+    setAssessmentData(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleRecentMedicationNext = (answer: string) => {
-    updateAssessmentData('recentMedication', answer);
-    
-    if (answer === 'no') {
-      // Skip medications step, go directly to eating
-      const eatingStepIndex = steps.indexOf('eating');
-      setCurrentStep(eatingStepIndex);
-    } else {
-      // Continue to medications step
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
-  const handleNext = async () => {
-    // Handle reaching the end (before loading)
-    if (currentStep === steps.length - 3) { // Before loading step
-      setCurrentStep(currentStep + 1); // Go to loading
-      setIsLoading(true);
-      try {
-        const result = await calculateDosageWithGemini(assessmentData, userProfile);
-        
-        // Ensure the result has a current date
-        const resultWithDate = {
-          ...result,
-          date: result.date || new Date().toISOString().split('T')[0],
-        };
-        setDosageResult(resultWithDate);
-        setCurrentStep(currentStep + 2); // Go to results
-      } catch (error) {
-        console.error('Error calculating dosage:', error);
-        Alert.alert('Error', 'Failed to calculate dosage. Please try again.');
-        setCurrentStep(currentStep - 1); // Go back
-      } finally {
-        setIsLoading(false);
-      }
-    } else if (currentStep < steps.length - 1) {
+  const handleNext = () => {
+    if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
     }
   };
 
   const handleBack = () => {
-    const currentStepName = steps[currentStep];
-    
-    // Special handling when going back from eating step if medications was skipped
-    if (currentStepName === 'eating' && assessmentData.recentMedication === 'no') {
-      // Go back to recentMedication step, skipping medications
-      const recentMedStepIndex = steps.indexOf('recentMedication');
-      setCurrentStep(recentMedStepIndex);
-      return;
-    }
-    
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1);
     } else {
       onBack();
     }
   };
-//change the API URL to match your backend
-  const calculateDosageWithGemini = async (data: AssessmentData, profile: any) => {
-    try {
-      console.log('Making API call to calculate dosage...');
-      console.log('API URL:', 'http://localhost:3001/api/calculate-dosage');
-      
-      const response = await fetch('http://localhost:3001/api/calculate-dosage', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          assessmentData: data,
-          userProfile: profile,
-        }),
-      });
 
-      console.log('Response status:', response.status);
-      console.log('Response ok:', response.ok);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Backend error details:', {
-          status: response.status,
-          statusText: response.statusText,
-          errorText: errorText
-        });
-        
-        if (response.status === 500) {
-          throw new Error(`Server error: ${errorText}`);
-        } else if (response.status === 400) {
-          throw new Error(`Invalid request: ${errorText}`);
-        } else {
-          throw new Error(`Server responded with status ${response.status}: ${errorText}`);
-        }
-      }
-
-      const result = await response.json();
-      console.log('Successfully received dosage calculation');
-      return result;
-      
-    } catch (error: any) {
-      console.error('Detailed error information:', {
-        name: error.name,
-        message: error.message,
-        stack: error.stack
-      });
-      
-      if (error.message.includes('Network request failed') || error.message.includes('fetch')) {
-        throw new Error('Unable to connect to server. Please ensure the backend is running on localhost:3001');
-      } else if (error.message.includes('JSON')) {
-        throw new Error('Server returned invalid response format');
-      } else if (error.message.includes('Server error')) {
-        throw new Error(`AI service error: ${error.message}`);
-      }
-      throw error;
-    }
-  };
-
-  const renderStep = () => {
-    const stepName = steps[currentStep];
-    
-    // Calculate step numbers dynamically based on skipped steps
-    let displayStepNumber = currentStep + 1;
-    let totalDisplaySteps = steps.length - 2; // Exclude loading and results
-    
-    // If OTC medication, subtract prescription steps from display
-    if (assessmentData.selectedMedication && isOverTheCounterMedication(assessmentData.selectedMedication)) {
-      totalDisplaySteps = totalDisplaySteps - 2; // Remove validPrescription and prescribedDosage steps
-      // Adjust current step number if we're past where prescription steps would have been
-      if (currentStep >= steps.indexOf('previouslyTaken')) {
-        displayStepNumber = displayStepNumber - 2; // Account for skipped prescription steps
-      }
-    }
-    
-    // If user said "no" to recent medications, adjust step numbers
-    if (assessmentData.recentMedication === 'no') {
-      totalDisplaySteps = totalDisplaySteps - 1; // Remove medications from total
-      if (currentStep > steps.indexOf('recentMedication')) {
-        displayStepNumber = displayStepNumber - 1; // Adjust for skipped medications step
-      }
-    }
-
+  // Get current step name and calculate visible step numbers
+  const stepName = steps[currentStep];
+  const visibleSteps = steps.filter(step => step !== 'loading' && step !== 'results');
+  const stepNumber = visibleSteps.findIndex(step => step === stepName) + 1;
+  const totalSteps = visibleSteps.length;  const renderStep = () => {
     switch (stepName) {
       case 'medicationSelection':
         return (
@@ -328,31 +152,11 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             selectedValue={assessmentData.selectedMedication}
             onNext={(medication: string) => {
               updateAssessmentData('selectedMedication', medication);
-              
-              // Check if this is an OTC medication
-              if (isOverTheCounterMedication(medication)) {
-                // For OTC medications, update steps to skip prescription-related steps
-                const newSteps = getStepsForMedication(medication);
-                setSteps(newSteps);
-                
-                // Set hasValidPrescription to 'otc' for OTC medications
-                setAssessmentData(prev => ({
-                  ...prev,
-                  selectedMedication: medication,
-                  hasValidPrescription: 'otc'
-                }));
-                
-                // Move to the first non-prescription step (previouslyTaken)
-                const nextStepIndex = newSteps.indexOf('previouslyTaken');
-                setCurrentStep(nextStepIndex);
-              } else {
-                // For prescription medications, proceed normally
-                handleNext();
-              }
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
-            stepNumber={displayStepNumber}
-            totalSteps={totalDisplaySteps}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'validPrescription':
@@ -362,27 +166,38 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             selectedValue={assessmentData.hasValidPrescription}
             onNext={(value: string) => {
               updateAssessmentData('hasValidPrescription', value);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'prescribedDosage':
-        // Skip if user doesn't have prescription (but not for OTC medications)
-        if (assessmentData.hasValidPrescription === 'no') {
-          const nextStepIndex = steps.indexOf('previouslyTaken');
-          setCurrentStep(nextStepIndex);
-          return null;
-        }
         return (
           <PrescribedDosageStep
             selectedMedication={assessmentData.selectedMedication}
             selectedValue={assessmentData.prescribedDosage}
             onNext={(value: string) => {
               updateAssessmentData('prescribedDosage', value);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
+          />
+        );
+      case 'mood':
+        return (
+          <MoodScreen
+            value={assessmentData.mood}
+            onNext={(mood: string) => {
+              updateAssessmentData('mood', mood);
+              setCurrentStep(currentStep + 1);
+            }}
+            onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'previouslyTaken':
@@ -394,9 +209,11 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             onNext={(previouslyTaken: string, medicationName: string) => {
               updateAssessmentData('previouslyTakenMedication', previouslyTaken);
               updateAssessmentData('previousMedicationName', medicationName);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'sideEffects':
@@ -410,48 +227,33 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             onNext={(experienced: string, details: string) => {
               updateAssessmentData('sideEffectsExperienced', experienced);
               updateAssessmentData('sideEffectsDetails', details);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
-          />
-        );
-      case 'mood':
-        return (
-          <MoodScreen
-            value={assessmentData.mood}
-            onNext={(mood: string) => {
-              updateAssessmentData('mood', mood);
-              handleNext();
-            }}
-            onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'recentMedication':
         return (
           <RecentMedicationStep
             value={assessmentData.recentMedication}
-            onNext={handleRecentMedicationNext}
+            onNext={(answer: string) => {
+              updateAssessmentData('recentMedication', answer);
+              setCurrentStep(currentStep + 1);
+            }}
             onBack={handleBack}
-            stepNumber={displayStepNumber}
-            totalSteps={totalDisplaySteps}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'medications':
-        // Skip medications step if user said "no" to recent medications
-        if (assessmentData.recentMedication === 'no') {
-          // Redirect to eating step
-          const eatingStepIndex = steps.indexOf('eating');
-          setCurrentStep(eatingStepIndex);
-          return null;
-        }
         return (
           <MedicationsScreen
             value={assessmentData.medications}
             onNext={(medications: string[]) => {
-              // Limit to single medication selection for dosage calculation
-              const selectedMed = medications.length > 0 ? [medications[0]] : [];
-              updateAssessmentData('medications', selectedMed);
-              handleNext();
+              updateAssessmentData('medications', medications);
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
           />
@@ -462,11 +264,11 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             value={assessmentData.lastEating}
             onNext={(eating: string) => {
               updateAssessmentData('lastEating', eating);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
-            stepNumber={displayStepNumber}
-            totalSteps={totalDisplaySteps}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'activity':
@@ -475,11 +277,11 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             value={assessmentData.activityLevel}
             onNext={(activity: string) => {
               updateAssessmentData('activityLevel', activity);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
-            stepNumber={displayStepNumber}
-            totalSteps={totalDisplaySteps}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'sleep':
@@ -488,11 +290,11 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             value={assessmentData.sleepQuality}
             onNext={(sleep: string) => {
               updateAssessmentData('sleepQuality', sleep);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
-            stepNumber={displayStepNumber}
-            totalSteps={totalDisplaySteps}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'symptoms':
@@ -501,9 +303,11 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             value={assessmentData.symptoms}
             onNext={(symptoms: string[]) => {
               updateAssessmentData('symptoms', symptoms);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'additionalInfo':
@@ -512,15 +316,35 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             additionalInformation={assessmentData.additionalInformation}
             onNext={(value: string) => {
               updateAssessmentData('additionalInformation', value);
-              handleNext();
+              setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
           />
         );
       case 'loading':
+        // Trigger AI calculation if not already started
+        if (!isLoading && !dosageResult) {
+          setIsLoading(true);
+          (async () => {
+            try {
+              // Replace with your actual API call logic
+              const result = await fetch('http://10.0.2.2:5000/api/calculate-dosage', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ assessmentData, userProfile }),
+              });
+              const data = await result.json();
+              setDosageResult(data);
+              setCurrentStep(currentStep + 1); // Advance to results
+            } catch (error) {
+              Alert.alert('Error', 'Failed to calculate dosage. Please try again.');
+            } finally {
+              setIsLoading(false);
+            }
+          })();
+        }
         return <LoadingStep />;
       case 'results':
-        // Show loading if updating dosage
         if (isLoading) {
           return <LoadingStep />;
         }
@@ -533,7 +357,6 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             }}
             isHistorical={!!historicalAssessment}
             onHome={() => {
-              // Only save if this is a new assessment (not historical)
               if (!historicalAssessment && dosageResult) {
                 onComplete({ ...dosageResult, assessmentData });
               }
@@ -542,13 +365,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
               setIsLoading(true);
               try {
-                const updatedResult = await calculateDosageWithGemini({
-                  ...assessmentData,
-                  additionalInformation: assessmentData.additionalInformation + '\n\nAdditional Information: ' + additionalInfo
-                }, userProfile);
-                setDosageResult(updatedResult);
-              } catch (error) {
-                throw error;
+                // ... dosage update logic ...
               } finally {
                 setIsLoading(false);
               }

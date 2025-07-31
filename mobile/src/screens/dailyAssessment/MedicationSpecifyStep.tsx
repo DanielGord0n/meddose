@@ -10,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { theme } from '../../styles/theme';
+import { NavigationButton } from '../../components/NavigationButton';
 import { commonMedications } from '../../../lib/medications';
 
 interface MedicationSpecifyStepProps {
@@ -91,17 +92,12 @@ export const MedicationSpecifyStep: React.FC<MedicationSpecifyStepProps> = ({
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Image
-              source={require('../../../assets/images/chevron-left-5-1-4.png')}
-              style={styles.backIcon}
-            />
-          </TouchableOpacity>
+          <NavigationButton type="back" onPress={onBack} style={styles.backButton} />
 
           <View style={styles.progressContainer}>
-            <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+            <Text style={styles.questionCounter}>Question {stepNumber} of 11</Text>
             <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
+              <View style={[styles.progressFill, { width: `${(stepNumber / 11) * 100}%` }]} />
             </View>
           </View>
 
@@ -161,16 +157,11 @@ export const MedicationSpecifyStep: React.FC<MedicationSpecifyStepProps> = ({
             },
           ]}
         >
-          <TouchableOpacity
-            style={styles.continueButton}
+          <NavigationButton
+            type="next"
             onPress={handleNext}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.continueButtonText}>Next</Text>
-            <View style={styles.buttonArrow}>
-              <Text style={styles.buttonArrowText}>→</Text>
-            </View>
-          </TouchableOpacity>
+            style={styles.nextButton}
+          />
         </Animated.View>
       </Animated.View>
     </SafeAreaView>
@@ -310,33 +301,7 @@ const styles = StyleSheet.create({
   buttonContainer: {
     paddingBottom: theme.spacing[8],
   },
-  continueButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.borderRadius.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: theme.spacing[5],
-    paddingHorizontal: theme.spacing[6],
-    ...theme.shadows.lg,
-  },
-  continueButtonText: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: '700',
-    color: theme.colors.text.inverse,
-    marginRight: theme.spacing[2],
-  },
-  buttonArrow: {
-    width: 24,
-    height: 24,
-    borderRadius: theme.borderRadius.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonArrowText: {
-    fontSize: theme.typography.fontSize.base,
-    color: theme.colors.text.inverse,
-    fontWeight: '600',
+  nextButton: {
+    marginBottom: theme.spacing[8],
   },
 });

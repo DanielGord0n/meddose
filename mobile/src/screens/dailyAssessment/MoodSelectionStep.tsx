@@ -10,6 +10,7 @@ import {
   Modal,
 } from 'react-native';
 import { theme } from '../../styles/theme';
+import { NavigationButton } from '../../components/NavigationButton';
 
 interface MoodSelectionStepProps {
   value: string;
@@ -97,12 +98,7 @@ export const MoodSelectionStep: React.FC<MoodSelectionStepProps> = ({
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Image
-              source={require('../../../assets/images/chevron-left-5-1-4.png')}
-              style={styles.backIcon}
-            />
-          </TouchableOpacity>
+          <NavigationButton type="back" onPress={onBack} style={styles.backButton} />
           <View style={{ flex: 1 }} />
           <View style={styles.infoButton} />
         </View>
@@ -157,24 +153,11 @@ export const MoodSelectionStep: React.FC<MoodSelectionStepProps> = ({
             },
           ]}
         >
-          <TouchableOpacity
-            style={[
-              styles.continueButton,
-              !selectedMood && styles.continueButtonDisabled,
-            ]}
+          <NavigationButton
+            type="next"
             onPress={handleNext}
-            disabled={!selectedMood}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.continueButtonText,
-                !selectedMood && styles.continueButtonTextDisabled,
-              ]}
-            >
-              Next
-            </Text>
-          </TouchableOpacity>
+            style={[!selectedMood && styles.continueButtonDisabled]}
+          />
         </Animated.View>
       {/* Info Modal */}
       <Modal

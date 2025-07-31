@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView, Animated, Image, ScrollView, Modal } from 'react-native';
+import { NextButton } from '../../components/NextButton';
+import { BackButton } from '../../components/BackButton';
 import { theme } from '../../styles/theme';
 
 interface SymptomsStepProps {
@@ -46,11 +48,9 @@ export const SymptomsStep: React.FC<SymptomsStepProps> = ({ value, onNext, onBac
   <SafeAreaView style={styles.container}>
   <Animated.View style={[styles.content, { opacity: fadeAnim }]}> 
   <View style={styles.header}>
-  <TouchableOpacity style={styles.backButton} onPress={onBack}>
-  <Image source={require('../../../assets/images/chevron-left-5-1-4.png')} style={styles.backIcon} />
-  </TouchableOpacity>
+  <BackButton onPress={onBack} style={styles.backButton} />
   <View style={styles.progressContainer}>
-  <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
+  <Text style={styles.questionCounter}>Question {stepNumber} out of {totalSteps}</Text>
   <View style={styles.progressBar}>
   <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
   </View>
@@ -84,12 +84,10 @@ export const SymptomsStep: React.FC<SymptomsStepProps> = ({ value, onNext, onBac
           </View>
         </ScrollView>
 
-        <TouchableOpacity
-          style={styles.continueButton}
+        <NextButton
           onPress={() => onNext(selectedSymptoms)}
-        >
-          <Text style={styles.continueButtonText}>Next</Text>
-        </TouchableOpacity>
+          disabled={selectedSymptoms.length === 0}
+        />
       </Animated.View>
     </SafeAreaView>
   );
@@ -117,6 +115,5 @@ const styles = StyleSheet.create({
   symptomTextSelected: { color: theme.colors.text.inverse },
   checkmark: { width: 24, height: 24, borderRadius: theme.borderRadius.full, backgroundColor: 'rgba(255, 255, 255, 0.2)', justifyContent: 'center', alignItems: 'center' },
   checkmarkText: { fontSize: theme.typography.fontSize.sm, color: theme.colors.text.inverse, fontWeight: '700' },
-  continueButton: { backgroundColor: theme.colors.primary, borderRadius: theme.borderRadius.lg, paddingVertical: theme.spacing[5], alignItems: 'center', marginBottom: theme.spacing[8] },
-  continueButtonText: { fontSize: theme.typography.fontSize.lg, fontWeight: '700', color: theme.colors.text.inverse },
+  nextButton: { marginBottom: theme.spacing[8] },
 });

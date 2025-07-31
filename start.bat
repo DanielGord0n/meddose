@@ -21,6 +21,7 @@ echo 3. Start the Expo server:
 echo     npx expo start --clear
 echo 4. If missing dependencies, install:
 echo     npm install styled-components@latest @emotion/react@latest react-native-web@latest
+npm install @react-native-community/netinfo
 echo 5. Update packages:
 echo     npm update
 echo.

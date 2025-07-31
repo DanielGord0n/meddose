@@ -2,7 +2,7 @@
 // iOS Simulator: Use localhost or 127.0.0.1
 // Android Emulator: Use 10.0.2.2:YOUR_PORT_NUMBER (e.g., 5000)
 // Physical Device: Use your local IP (192.168.x.x)
-const API_BASE_URL = 'http://localhost:3001/api';      
+const API_BASE_URL = 'http://10.0.2.2:5000/api';      
 
 export interface User {
   _id: string;
@@ -118,20 +118,38 @@ class AuthAPI {
 
   async login(credentials: LoginRequest): Promise<AuthResponse> {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(credentials),
-      });
-
-      const data = await response.json();
-
+      // Add a 10 second timeout to the fetch
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      let response;
+      try {
+        response = await fetch(`${API_BASE_URL}/auth/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(credentials),
+          signal: controller.signal,
+        });
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw new Error('Request timed out. Please check your internet connection.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeout);
+      }
+      let data;
+      try {
+        data = await response.json();
+      } catch (jsonErr) {
+        // If response is not JSON, try to get text
+        const text = await response.text();
+        throw new Error(`Unexpected response: ${text}`);
+      }
       if (!response.ok) {
         throw new Error(data.message || 'Login failed');
       }
-
       return data;
     } catch (error) {
       console.error('Login API error:', error);
