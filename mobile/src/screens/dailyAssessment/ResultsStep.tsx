@@ -349,7 +349,13 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
               <Text style={styles.brainIcon}>🧠</Text>
               <Text style={styles.sectionTitle}>AI Analysis</Text>
             </View>
-            <Text style={styles.reasoningText}>{dosageResult.reasoning}</Text>
+            <Text 
+              style={styles.reasoningText}
+              numberOfLines={0}
+              ellipsizeMode="tail"
+            >
+              {dosageResult.reasoning}
+            </Text>
           </View>
 
           {/* Dosage Calculations */}
@@ -382,23 +388,6 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
           )}
 
           {/* Sources and References */}
-
-          {/* Mathematical Calculation */}
-          <View style={styles.analysisSection}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.mathIcon}>📊</Text>
-              <Text style={styles.sectionTitle}>Dosage Calculation</Text>
-            </View>
-            <Text style={styles.mathText}>
-              The dosage recommendation is calculated using evidence-based algorithms that consider:
-              {'\n\n'}• Body weight and BMI calculations
-              {'\n'}• Age-adjusted dosing factors  
-              {'\n'}• Drug interaction assessments
-              {'\n'}• Contraindication screening
-              {'\n'}• Safety margin applications
-              {'\n\n'}Final range: {dosageResult.lowRange} mg - {dosageResult.highRange} mg
-            </Text>
-          </View>
 
           {/* Sources */}
           {dosageResult.sources && dosageResult.sources.length > 0 && (
@@ -1080,6 +1069,8 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.base,
     color: theme.colors.text.secondary,
     lineHeight: theme.typography.fontSize.base * 1.4,
+    flexWrap: 'wrap',
+    textAlign: 'left',
   },
   actionButtonsContainer: {
     padding: theme.spacing[6],

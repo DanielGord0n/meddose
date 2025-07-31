@@ -400,7 +400,29 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
             onUpdateDosage={historicalAssessment ? undefined : async (additionalInfo: string) => {
               setIsLoading(true);
               try {
-                // ... dosage update logic ...
+                // Update the additional information in assessment data
+                const updatedAssessmentData = {
+                  ...assessmentData,
+                  additionalInformation: additionalInfo
+                };
+                
+                // Recalculate dosage with the updated information
+                const result = await fetch('http://localhost:3001/api/calculate-dosage', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ 
+                    assessmentData: updatedAssessmentData, 
+                    userProfile 
+                  }),
+                });
+                const data = await result.json();
+                
+                // Update the dosage result and assessment data
+                setDosageResult(data);
+                updateAssessmentData('additionalInformation', additionalInfo);
+              } catch (error) {
+                console.error('Error updating dosage:', error);
+                Alert.alert('Error', 'Failed to update dosage. Please try again.');
               } finally {
                 setIsLoading(false);
               }
