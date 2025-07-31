@@ -113,6 +113,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       setAssessmentData(historicalAssessment.assessmentData);
       // Find the index of the results step and jump to it
       const newSteps = getSteps(historicalAssessment.assessmentData);
+      setSteps(newSteps);
       const resultsIndex = newSteps.findIndex(step => step === 'results');
       if (resultsIndex !== -1) {
         setCurrentStep(resultsIndex);
@@ -120,17 +121,20 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
     }
   }, [historicalAssessment]);
 
-  // Update steps whenever relevant assessment data changes
+  // Update steps whenever relevant assessment data changes (but not for historical assessments)
   useEffect(() => {
-    const newSteps = getSteps(assessmentData);
-    setSteps(newSteps);
-  }, [assessmentData.selectedMedication, assessmentData.recentMedication]);
+    if (!historicalAssessment) {
+      const newSteps = getSteps(assessmentData);
+      setSteps(newSteps);
+    }
+  }, [assessmentData.selectedMedication, assessmentData.recentMedication, historicalAssessment]);
 
   useEffect(() => {
-    if (currentStep >= steps.length) {
+    // Don't reset currentStep for historical assessments
+    if (!historicalAssessment && currentStep >= steps.length) {
       setCurrentStep(steps.length - 1);
     }
-  }, [steps, currentStep]);
+  }, [steps, currentStep, historicalAssessment]);
 
   const updateAssessmentData = (key: keyof AssessmentData, value: any) => {
     setAssessmentData(prev => ({ ...prev, [key]: value }));
