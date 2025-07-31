@@ -32,9 +32,9 @@ export const ActivityStep: React.FC<ActivityStepProps> = ({ value, onNext, onBac
   <View style={styles.header}>
   <NavigationButton type="back" onPress={onBack} />
   <View style={styles.progressContainer}>
-  <Text style={styles.questionCounter}>Question {stepNumber} of 11</Text>
+  <Text style={styles.questionCounter}>Question {stepNumber} of {totalSteps}</Text>
   <View style={styles.progressBar}>
-  <View style={[styles.progressFill, { width: `${(stepNumber / 11) * 100}%` }]} />
+  <View style={[styles.progressFill, { width: `${(stepNumber / totalSteps) * 100}%` }]} />
   </View>
   </View>
   <TouchableOpacity 

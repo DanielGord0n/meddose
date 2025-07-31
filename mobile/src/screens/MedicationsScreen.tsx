@@ -13,14 +13,18 @@ import { commonMedications, getMedicationsByCategory } from '../../lib/medicatio
 
 interface MedicationsScreenProps {
   value: string[];
-  onNext: (medications: string[]) => void;
+  onNext: (medications: string[]) => Promise<void> | void;
   onBack: () => void;
+  stepNumber?: number;
+  totalSteps?: number;
 }
 
 export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
   value,
   onNext,
   onBack,
+  stepNumber,
+  totalSteps,
 }) => {
   const [selectedMedications, setSelectedMedications] = useState<string[]>(value || []);
   const [customMedication, setCustomMedication] = useState<string>('');
@@ -125,7 +129,10 @@ export const MedicationsScreen: React.FC<MedicationsScreenProps> = ({
             style={styles.backIcon}
           />
         </TouchableOpacity>
-        <Text style={styles.title}>Current Medication</Text>
+        <View style={styles.titleContainer}>
+          <Text style={styles.stepCounter}>Question {stepNumber} of {totalSteps}</Text>
+          <Text style={styles.title}>Current Medication</Text>
+        </View>
         <View style={styles.placeholder} />
       </View>
 
@@ -219,6 +226,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8f9fa',
+  },
+  titleContainer: {
+    alignItems: 'center',
+  },
+  stepCounter: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4a5568',
+    marginBottom: 4,
   },
   header: {
     flexDirection: 'row',

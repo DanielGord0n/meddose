@@ -50,34 +50,30 @@ interface AssessmentData {
 }
 
 const getSteps = (data: AssessmentData) => {
-  const steps = ['medicationSelection'];
+  // Base steps that are always included (exactly 10 steps)
+  const steps = [
+    'medicationSelection',    // 1. Select medication
+    'mood',                   // 2. Mood assessment
+    'previouslyTaken',        // 3. Previous medication history
+    'sideEffects',           // 4. Side effects
+    'recentMedication',      // 5. Recent medication
+    'medications',           // 6. Current medications
+    'eating',                // 7. Eating habits
+    'activity',              // 8. Activity level
+    'sleep',                 // 9. Sleep quality
+    'symptoms',              // 10. Symptoms
+    'additionalInfo',        // Not counted in total
+    'loading',               // Not counted in total
+    'results'                // Not counted in total
+  ];
+
+  // For prescription medications, insert the prescription steps after medication selection
   if (data.selectedMedication && !isOverTheCounterMedication(data.selectedMedication)) {
-    steps.push('validPrescription', 'prescribedDosage');
+    const index = steps.indexOf('mood');
+    steps.splice(index, 0, 'validPrescription', 'prescribedDosage');
   }
-  steps.push(
-    'mood',
-    'previouslyTaken',
-    'sideEffects',
-    'recentMedication',
-    'medications',
-    'eating',
-    'activity',
-    'sleep',
-    'symptoms',
-    'additionalInfo',
-    'loading',
-    'results'
-  );
-  // Filter out steps that should be skipped, but keep 'loading' and 'results'
-  return steps.filter(step => {
-    if ((step === 'validPrescription' || step === 'prescribedDosage') && isOverTheCounterMedication(data.selectedMedication)) {
-      return false;
-    }
-    if (step === 'medications' && data.recentMedication === 'no') {
-      return false;
-    }
-    return true;
-  });
+
+  return steps;
 };
 
 export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
@@ -142,9 +138,28 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
 
   // Get current step name and calculate visible step numbers
   const stepName = steps[currentStep];
-  const visibleSteps = steps.filter(step => step !== 'loading' && step !== 'results');
-  const stepNumber = visibleSteps.findIndex(step => step === stepName) + 1;
-  const totalSteps = visibleSteps.length;  const renderStep = () => {
+  
+  // Fixed step mapping for consistent numbering
+  const stepToNumber: { [key: string]: number } = {
+    'medicationSelection': 1,
+    'mood': 2,
+    'previouslyTaken': 3,
+    'sideEffects': 4,
+    'recentMedication': 5,
+    'medications': 6,
+    'eating': 7,
+    'activity': 8,
+    'sleep': 9,
+    'symptoms': 10,
+    'validPrescription': 2,
+    'prescribedDosage': 3,
+    'additionalInfo': 10,
+    'loading': 10,
+    'results': 10
+  };
+
+  const stepNumber = stepToNumber[stepName] || 1;
+  const totalSteps = 10;  const renderStep = () => {
     switch (stepName) {
       case 'medicationSelection':
         return (
@@ -256,6 +271,8 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
               setCurrentStep(currentStep + 1);
             }}
             onBack={handleBack}
+            stepNumber={stepNumber}
+            totalSteps={totalSteps}
           />
         );
       case 'eating':
