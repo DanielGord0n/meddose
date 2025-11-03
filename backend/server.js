@@ -715,7 +715,7 @@ Invalid medication: {
 Respond with ONLY the JSON object:`;
 
     // Function to make Gemini API call
-    const makeGeminiCall = async (apiKey, modelName = 'gemini-1.5-flash') => {
+    const makeGeminiCall = async (apiKey, modelName = 'gemini-1.5-flash-latest') => {
       console.log(`Making API call to model: ${modelName}`);
       
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
