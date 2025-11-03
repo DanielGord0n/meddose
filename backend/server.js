@@ -715,10 +715,10 @@ Invalid medication: {
 Respond with ONLY the JSON object:`;
 
     // Function to make Gemini API call
-    const makeGeminiCall = async (apiKey, modelName = 'gemini-1.5-flash-latest') => {
+    const makeGeminiCall = async (apiKey, modelName = 'gemini-2.0-flash') => {
       console.log(`Making API call to model: ${modelName}`);
       
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/${modelName}:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -789,8 +789,8 @@ Respond with ONLY the JSON object:`;
       
       if (fallbackApiKey) {
         try {
-          console.log('Attempting fallback Gemini API call with Flash 2.0...');
-          geminiResponse = await makeGeminiCall(fallbackApiKey, 'gemini-2.0-flash-exp');
+          console.log('Attempting fallback Gemini API call with Gemini 2.5 Flash...');
+          geminiResponse = await makeGeminiCall(fallbackApiKey, 'gemini-2.5-flash');
           usingFallback = true;
           
           if (!geminiResponse.ok) {
