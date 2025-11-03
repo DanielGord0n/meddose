@@ -50,27 +50,42 @@ interface AssessmentData {
 }
 
 const getSteps = (data: AssessmentData) => {
-  // Base steps that are always included (exactly 10 steps)
+  // Base steps that are always included
   const steps = [
     'medicationSelection',    // 1. Select medication
     'mood',                   // 2. Mood assessment
     'previouslyTaken',        // 3. Previous medication history
-    'sideEffects',           // 4. Side effects
-    'recentMedication',      // 5. Recent medication
-    'medications',           // 6. Current medications
-    'eating',                // 7. Eating habits
-    'activity',              // 8. Activity level
-    'sleep',                 // 9. Sleep quality
-    'symptoms',              // 10. Symptoms
+    'recentMedication',      // 4. Recent medication question
+    'eating',                // 5. Eating habits
+    'activity',              // 6. Activity level
+    'sleep',                 // 7. Sleep quality
+    'symptoms',              // 8. Symptoms
     'additionalInfo',        // Not counted in total
     'loading',               // Not counted in total
     'results'                // Not counted in total
   ];
 
-  // For prescription medications, insert the prescription steps after medication selection
+  // For prescription medications, ask about valid prescription
   if (data.selectedMedication && !isOverTheCounterMedication(data.selectedMedication)) {
     const index = steps.indexOf('mood');
-    steps.splice(index, 0, 'validPrescription', 'prescribedDosage');
+    steps.splice(index, 0, 'validPrescription');
+    
+    // Only ask for prescribed dosage if they have a valid prescription
+    if (data.hasValidPrescription === 'yes') {
+      steps.splice(index + 1, 0, 'prescribedDosage');
+    }
+  }
+
+  // Only show side effects question if user has taken the medication before
+  if (data.previouslyTakenMedication === 'yes-same' || data.previouslyTakenMedication === 'yes-similar') {
+    const index = steps.indexOf('recentMedication');
+    steps.splice(index, 0, 'sideEffects');
+  }
+
+  // Only show medications list if user answered yes to recent medication
+  if (data.recentMedication === 'yes') {
+    const index = steps.indexOf('eating');
+    steps.splice(index, 0, 'medications');
   }
 
   return steps;
@@ -127,7 +142,7 @@ export const DailyAssessmentFlow: React.FC<DailyAssessmentFlowProps> = ({
       const newSteps = getSteps(assessmentData);
       setSteps(newSteps);
     }
-  }, [assessmentData.selectedMedication, assessmentData.recentMedication, historicalAssessment]);
+  }, [assessmentData.selectedMedication, assessmentData.hasValidPrescription, assessmentData.previouslyTakenMedication, assessmentData.recentMedication, historicalAssessment]);
 
   useEffect(() => {
     // Don't reset currentStep for historical assessments
