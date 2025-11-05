@@ -29,7 +29,7 @@ export const PrivacyPolicyScreen: React.FC<PrivacyPolicyScreenProps> = ({ onAcce
         <Text style={styles.lastUpdated}>Last updated: December 2024</Text>
         <Text style={styles.sectionTitle}>1. Introduction</Text>
         <Text style={styles.paragraph}>
-          Aptamer Therapeutic is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and health information when you use our medical dosage app.
+          MedDose is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and health information when you use our medical dosage app.
         </Text>
         <Text style={styles.sectionTitle}>2. Information We Collect.</Text>
         <Text style={styles.paragraph}>
@@ -68,7 +68,7 @@ export const PrivacyPolicyScreen: React.FC<PrivacyPolicyScreenProps> = ({ onAcce
         </Text>
         <Text style={styles.sectionTitle}>10. Contact Us</Text>
         <Text style={styles.paragraph}>
-          If you have questions about this Privacy Policy, contact us at support@aptamer-therapeutic.com
+          If you have questions about this Privacy Policy, contact us at support@meddose-app.com
         </Text>
         <View style={styles.spacer} />
       </ScrollView>

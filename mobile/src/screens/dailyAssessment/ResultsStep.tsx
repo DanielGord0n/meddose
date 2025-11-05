@@ -225,7 +225,7 @@ export const ResultsStep: React.FC<ResultsStepProps> = ({
           <Text style={styles.disclaimer}>
             Unsure? Speak with your healthcare provider for more personalized advice.
           </Text>
-          <TouchableOpacity style={styles.faqLink} onPress={() => openLink('https://aptamer.com/faq')}>
+          <TouchableOpacity style={styles.faqLink} onPress={() => openLink('https://example.com/faq')}>
             <Text style={styles.faqText}>To learn more visit our FAQ</Text>
           </TouchableOpacity>
         </View>

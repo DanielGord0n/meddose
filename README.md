@@ -1,11 +1,11 @@
-# Aptamer Therapeutic - AI-Powered Medication Dosage Calculator
+# MedDose - AI-Powered Medication Dosage Calculator
 
 A comprehensive medical application that provides AI-powered medication dosage recommendations using Google's Gemini AI, with complete user authentication, medical history tracking, and professional-grade security features.
 
 ## 🏗️ Architecture
 
 ```
-aptamer_therapeutic/
+medical-dosage-app/
 ├── backend/            # Node.js + Express API server
 │   ├── models/        # MongoDB data models
 │   ├── utils/         # Utility functions and audit logging

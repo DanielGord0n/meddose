@@ -278,12 +278,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             <ScrollView style={{ maxHeight: '80%', minHeight: 200, paddingHorizontal: 4 }} contentContainerStyle={{ paddingBottom: 20 }}>
               {modalContent === 'terms' && (
                 <Text style={styles.modalText}>
-Aptamer Therapeutic Platform - Terms of Service
+Medical Dosage Platform - Terms of Service
 
 Last updated: December 2024
 
 1. Acceptance of Terms
-By accessing and using the Aptamer Therapeutic Platform ("Service"), you accept and agree to be bound by the terms and provision of this agreement.
+By accessing and using the Medical Dosage Platform ("Service"), you accept and agree to be bound by the terms and provision of this agreement.
 
 2. Medical Disclaimer
 This application is for informational purposes only and is not intended to replace professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.
@@ -304,7 +304,7 @@ The service is provided "as is" without warranties of any kind. We shall not be 
 We reserve the right to modify these terms at any time. Continued use of the service after changes constitutes acceptance of the new terms.
 
 8. Contact Information
-For questions about these terms, please contact us at support@aptamer-therapeutic.com
+For questions about these terms, please contact us at support@meddose-app.com
                 </Text>
               )}
               {modalContent === 'privacy' && (
@@ -314,7 +314,7 @@ Privacy Policy
 Last updated: December 2024
 
 1. Introduction
-Aptamer Therapeutic is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and health information when you use our medical dosage app.
+MedDose is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and health information when you use our medical dosage app.
 
 2. Information We Collect
 We collect information you provide directly, such as your name, email, biological sex, age, weight, height, medical conditions, and medications. We may also collect usage data and device information for analytics and security.
@@ -335,7 +335,7 @@ We use industry-standard encryption and security measures to protect your data. 
 We retain your information only as long as necessary to provide our services or as required by law. You may request deletion of your data at any time.
 
 7. Your Rights
-You have the right to access, update, or delete your personal information. Contact us at support@aptamer-therapeutic.com for any privacy-related requests.
+You have the right to access, update, or delete your personal information. Contact us at support@meddose-app.com for any privacy-related requests.
 
 8. Children's Privacy
 Our app is not intended for children under 13. We do not knowingly collect information from children under 13.
@@ -344,7 +344,7 @@ Our app is not intended for children under 13. We do not knowingly collect infor
 We may update this Privacy Policy from time to time. We will notify you of any significant changes.
 
 10. Contact Us
-If you have questions about this Privacy Policy, contact us at support@aptamer-therapeutic.com
+If you have questions about this Privacy Policy, contact us at support@meddose-app.com
                 </Text>
               )}
             </ScrollView>

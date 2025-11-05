@@ -43,13 +43,13 @@ export const TermsScreen: React.FC<TermsScreenProps> = ({
         scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.sectionTitle}>Aptamer Therapeutic Platform - Terms of Service</Text>
+        <Text style={styles.sectionTitle}>Medical Dosage Platform - Terms of Service</Text>
         
         <Text style={styles.lastUpdated}>Last updated: December 2024</Text>
 
         <Text style={styles.sectionTitle}>1. Acceptance of Terms</Text>
         <Text style={styles.paragraph}>
-          By accessing and using the Aptamer Therapeutic Platform ("Service"), you accept and agree to be bound by the terms and provision of this agreement.
+          By accessing and using the Medical Dosage Platform ("Service"), you accept and agree to be bound by the terms and provision of this agreement.
         </Text>
 
         <Text style={styles.sectionTitle}>2. Medical Disclaimer</Text>
@@ -84,7 +84,7 @@ export const TermsScreen: React.FC<TermsScreenProps> = ({
 
         <Text style={styles.sectionTitle}>8. Contact Information</Text>
         <Text style={styles.paragraph}>
-          For questions about these terms, please contact us at support@aptamer-therapeutic.com
+          For questions about these terms, please contact us at support@meddose-app.com
         </Text>
 
         <View style={styles.spacer} />

@@ -187,13 +187,13 @@ app.post('/api/auth/signup', async (req, res) => {
     console.log('Sending verification email to', email, 'with code', verificationCode);
     // Send verification email
     await transporter.sendMail({
-      from: 'Aptamer Therapeutic <' + process.env.EMAIL_USER + '>',
+      from: 'Medical Dosage App <' + process.env.EMAIL_USER + '>',
       to: email,
-      subject: 'Aptamer Therapeutic Email Verification Code',
+      subject: 'Medical Dosage App Email Verification Code',
       text: `Your verification code is: ${verificationCode}\n\nThis code is valid for 15 minutes.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; padding: 24px; background: #fafbfc;">
-          <h2 style="color: #2a7be4; text-align: center;">Aptamer Therapeutic</h2>
+          <h2 style="color: #2a7be4; text-align: center;">Medical Dosage App</h2>
           <p style="font-size: 16px; color: #222;">Thank you for signing up! Please use the verification code below to verify your email address:</p>
           <div style="text-align: center; margin: 32px 0;">
             <span style="display: inline-block; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #2a7be4; background: #eaf3fc; padding: 16px 32px; border-radius: 8px;">${verificationCode}</span>
@@ -201,7 +201,7 @@ app.post('/api/auth/signup', async (req, res) => {
           <p style="font-size: 15px; color: #444;">This code is valid for <b>15 minutes</b>. For your security, do not share this code with anyone.</p>
           <p style="font-size: 14px; color: #888;">If you did not sign up, you can safely ignore this email.</p>
           <hr style="margin: 32px 0; border: none; border-top: 1px solid #eee;" />
-          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Aptamer Therapeutic</p>
+          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Medical Dosage App</p>
         </div>
       `,
     });
@@ -248,13 +248,13 @@ app.post('/api/auth/resend-verification-code', async (req, res) => {
     pending.lastResend = Date.now();
     // Send email
     await transporter.sendMail({
-      from: 'Aptamer Therapeutic <' + process.env.EMAIL_USER + '>',
+      from: 'Medical Dosage App <' + process.env.EMAIL_USER + '>',
       to: email,
-      subject: 'Aptamer Therapeutic Email Verification Code',
+      subject: 'Medical Dosage App Email Verification Code',
       text: `Your verification code is: ${verificationCode}\n\nThis code is valid for 15 minutes.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; padding: 24px; background: #fafbfc;">
-          <h2 style="color: #2a7be4; text-align: center;">Aptamer Therapeutic</h2>
+          <h2 style="color: #2a7be4; text-align: center;">Medical Dosage App</h2>
           <p style="font-size: 16px; color: #222;">You requested a new verification code. Please use the code below to verify your email address:</p>
           <div style="text-align: center; margin: 32px 0;">
             <span style="display: inline-block; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #2a7be4; background: #eaf3fc; padding: 16px 32px; border-radius: 8px;">${verificationCode}</span>
@@ -262,7 +262,7 @@ app.post('/api/auth/resend-verification-code', async (req, res) => {
           <p style="font-size: 15px; color: #444;">This code is valid for <b>15 minutes</b>. For your security, do not share this code with anyone.</p>
           <p style="font-size: 14px; color: #888;">If you did not sign up, you can safely ignore this email.</p>
           <hr style="margin: 32px 0; border: none; border-top: 1px solid #eee;" />
-          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Aptamer Therapeutic</p>
+          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Medical Dosage App</p>
         </div>
       `,
     });
@@ -502,13 +502,13 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
     await user.save();
     // Send email
     await transporter.sendMail({
-      from: 'Aptamer Therapeutic <' + process.env.EMAIL_USER + '>',
+      from: 'Medical Dosage App <' + process.env.EMAIL_USER + '>',
       to: user.email,
-      subject: 'Aptamer Therapeutic Password Reset Code',
+      subject: 'Medical Dosage App Password Reset Code',
       text: `Your password reset code is: ${code}\n\nThis code is valid for 5 minutes. If you did not request a password reset, please ignore this email.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #eee; border-radius: 8px; padding: 24px; background: #fafbfc;">
-          <h2 style="color: #2a7be4; text-align: center;">Aptamer Therapeutic</h2>
+          <h2 style="color: #2a7be4; text-align: center;">Medical Dosage App</h2>
           <p style="font-size: 16px; color: #222;">We received a request to reset your password. Please use the verification code below to reset your password:</p>
           <div style="text-align: center; margin: 32px 0;">
             <span style="display: inline-block; font-size: 32px; letter-spacing: 8px; font-weight: bold; color: #2a7be4; background: #eaf3fc; padding: 16px 32px; border-radius: 8px;">${code}</span>
@@ -516,7 +516,7 @@ app.post('/api/auth/request-password-reset', async (req, res) => {
           <p style="font-size: 15px; color: #444;">This code is valid for <b>5 minutes</b>. For your security, do not share this code with anyone.</p>
           <p style="font-size: 14px; color: #888;">If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.</p>
           <hr style="margin: 32px 0; border: none; border-top: 1px solid #eee;" />
-          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Aptamer Therapeutic</p>
+          <p style="font-size: 13px; color: #bbb; text-align: center;">&copy; ${new Date().getFullYear()} Medical Dosage App</p>
         </div>
       `,
     });
@@ -557,12 +557,12 @@ app.post('/api/auth/reset-password', async (req, res) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Aptamer API is running' });
+  res.json({ status: 'OK', message: 'MedDose API is running' });
 });
 
 // Root route for friendly message
 app.get('/', (req, res) => {
-  res.send('Aptamer Therapeutic API is running.');
+  res.send('Medical Dosage API is running.');
 });
 
 const PORT = process.env.PORT || 3001;

@@ -30,7 +30,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({
         <Text style={styles.workingText}>WE'RE WORKING ON IT</Text>
         
         <Text style={styles.description}>
-          Soon, you'll be able to link your dosage to Aptamer's patch. Stay Tuned.
+          Soon, you'll be able to link your dosage to a smart patch device. Stay Tuned.
         </Text>
         
         <TouchableOpacity style={styles.notifyButton}>

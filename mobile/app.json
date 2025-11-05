@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Aptamer Therapeutic",
-    "slug": "aptamer-therapeutic",
+    "name": "MedDose App",
+    "slug": "meddose-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -15,10 +15,10 @@
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.aptamer.therapeutic"
+      "bundleIdentifier": "com.meddose.app"
     },
     "android": {
-      "package": "com.aptamer.therapeutic",
+      "package": "com.meddose.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#1a365d"
