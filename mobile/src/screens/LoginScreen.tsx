@@ -59,11 +59,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             style={styles.backIcon}
           />
         </TouchableOpacity>
-        <Image
-          source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
-          style={styles.headerLogo}
-          resizeMode="contain"
-        />
+        {/* Logo removed for demo */}
       </View>
 
       <View style={styles.content}>

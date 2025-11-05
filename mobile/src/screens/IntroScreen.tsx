@@ -92,11 +92,7 @@ export const IntroScreen: React.FC<IntroScreenProps> = ({ onNext, onLogin }) => 
           ]}
         >
           <View style={styles.logoContainer}>
-            <Image
-              source={require('../../assets/images/aptamer-logo-2-removebg-preview-1-2.png')}
-              style={styles.logo}
-              resizeMode="contain"
-            />
+            <Text style={styles.appTitle}>MedDose</Text>
           </View>
 
           <Text style={styles.mainTitle}>
@@ -336,5 +332,12 @@ const styles = StyleSheet.create({
     bottom: -10,
     right: 100,
     transform: [{ rotate: '45deg' }],
+  },
+  appTitle: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    letterSpacing: 2,
+    marginBottom: 20,
   },
 });

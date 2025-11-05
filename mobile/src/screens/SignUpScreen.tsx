@@ -107,11 +107,7 @@ export const SignUpScreen: React.FC<SignUpScreenProps> = ({
                 style={styles.backIcon}
               />
             </TouchableOpacity>
-            <Image
-              source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
-              style={styles.headerLogo}
-              resizeMode="contain"
-            />
+            {/* Logo removed for demo */}
           </View>
 
           <View style={styles.content}>

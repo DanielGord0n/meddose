@@ -92,11 +92,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Image
-          source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
-          style={styles.headerLogo}
-          resizeMode="contain"
-        />
+        {/* Logo removed for demo */}
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>

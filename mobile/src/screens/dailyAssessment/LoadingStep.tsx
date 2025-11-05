@@ -78,10 +78,7 @@ export const LoadingStep: React.FC = () => {
             { opacity: fadeAnim }
           ]}
         >
-          <Image 
-            source={require('../../../assets/images/aptamer-logo-2-removebg-preview-1-2.png')}
-            style={styles.logo}
-          />
+          <Text style={styles.appTitle}>MedDose</Text>
           
           <View style={styles.progressBarContainer}>
             <Animated.View 
@@ -161,6 +158,13 @@ const styles = StyleSheet.create({
   textContainer: {
     alignItems: 'center',
     marginTop: theme.spacing[4],
+  },
+  appTitle: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    letterSpacing: 2,
+    marginBottom: theme.spacing[6],
   },
   loadingTitle: {
     fontSize: theme.typography.fontSize.lg,

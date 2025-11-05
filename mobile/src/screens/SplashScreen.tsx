@@ -25,11 +25,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
     <TouchableOpacity style={styles.container} onPress={onComplete} activeOpacity={1}>
       <View style={styles.content}>
         <View style={styles.logoContainer}>
-          <Image
-            source={require('../../assets/images/aptamer-logo-removebg-preview-1.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <Text style={styles.appName}>MedDose</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -52,5 +48,11 @@ const styles = StyleSheet.create({
   logo: {
     width: 300,
     height: 300,
+  },
+  appName: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    letterSpacing: 2,
   },
 });
