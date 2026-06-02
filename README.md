@@ -1,193 +1,83 @@
-# MedDose - AI-Powered Medication Dosage Calculator
+# MedDose
 
-A comprehensive medical application that provides AI-powered medication dosage recommendations using Google's Gemini AI, with complete user authentication, medical history tracking, and professional-grade security features.
+AI-powered medication assessment and dosage guidance app. Users complete a dynamic 15-step health questionnaire, and the backend constructs a structured prompt sent to Google Gemini to generate evidence-based dosage recommendations with step-by-step reasoning.
 
-## 🏗️ Architecture
+Built as a mobile-first application with a React Native frontend and a Node.js/Express backend.
 
-```
-medical-dosage-app/
-├── backend/            # Node.js + Express API server
-│   ├── models/        # MongoDB data models
-│   ├── utils/         # Utility functions and audit logging
-│   └── server.js      # Main server application
-├── mobile/            # React Native Expo application
-│   ├── assets/        # Images and static resources
-│   ├── lib/           # Shared utilities and constants
-│   └── src/           # Application source code
-│       ├── navigation/# Navigation components
-│       ├── screens/   # Screen components
-│       └── styles/    # Styling components
-└── web/               # Next.js web application (planned)
-```
+---
 
-## ✨ Features
+## How It Works
 
-### 🔐 Authentication & Security
-- **JWT Authentication** with secure token management
-- **Email Verification** for account creation
-- **Password Reset** functionality
-- **HIPAA-Compliant** audit logging
-- **Rate Limiting** for API protection
-- **bcrypt** password hashing
+1. User signs up and verifies their email via a 6-digit code
+2. Authenticated user starts a Daily Assessment
+3. A dynamic 15-step questionnaire adapts in real time based on inputs — prescription status, prior side effects, vitals, mood, recent meals, sleep quality, and symptoms
+4. Assessment data and user profile (age, weight, conditions) are sent to `POST /api/calculate-dosage`
+5. The backend constructs a structured prompt and calls the Gemini API; the model validates the medication, calculates a safe dose using weight-based formulas, and returns strict JSON with step-by-step reasoning
+6. Results are displayed to the user and the interaction is logged to MongoDB for audit history
 
-### 🧠 AI-Powered Dosage Calculation
-- **Dual Gemini AI Integration** with automatic fallback
-  - Primary: Gemini 1.5 Flash
-  - Fallback: Gemini 2.0 Flash (Experimental)
-- **Comprehensive Medical Assessment** (15-step flow)
-- **Evidence-Based Recommendations** with detailed calculations
-- **OTC & Prescription Medication** support
-- **Safety Considerations** and contraindication checks
+---
 
-### 📱 Mobile Application
-- **React Native + Expo** cross-platform support
-- **Professional UI/UX** with smooth animations
-- **Comprehensive Onboarding** flow
-- **Medical History Tracking** with automatic saving
-- **Assessment History** with detailed records
-- **Smart Navigation** with dynamic step handling
+## Technical Highlights
 
-### 🗄️ Data Management
-- **MongoDB Atlas** cloud database
-- **Assessment History** storage and retrieval
-- **User Profile Management** with medical data
-- **Audit Logging** for compliance
-- **Data Validation** and sanitization
+**Resilient dual-model AI gateway**
+The Gemini integration uses native fetch with AbortSignal.timeout (30s) rather than a third-party SDK. The primary model (gemini-2.0-flash) is wrapped in a try/catch; on timeout or 503, it automatically falls back to gemini-2.5-flash. Safety settings are injected directly into the payload to prevent generation of dangerous medical content.
 
-## 🚀 Quick Start
+**Prompt engineering for structured output**
+The prompt separates a validation phase (is this a real medication?) from a calculation phase (compute dose based on weight). The model is constrained to output strict JSON and must show its mathematical work explicitly — standardizing weight to kg, applying adult dosage factors — making the output parseable and auditable.
 
-### Prerequisites
-- Node.js 18+ and npm
-- MongoDB Atlas account
-- Google AI Studio API keys
-- Expo CLI for mobile development
+**Dynamic conditional questionnaire (DailyAssessmentFlow.tsx)**
+The steps array is recalculated dynamically based on real-time state. For example, entering a prescription medication injects a prescribed dosage step; prior use injects a side effects step. The UI step counter remains stable while the underlying array mutates, which required careful state management to avoid navigation inconsistencies.
 
-### Backend Setup
+**Custom authentication from scratch**
+Full JWT/bcrypt auth with email verification via nodemailer — no Firebase or Auth0. Includes password reset flow, token expiry, and rate limiting on all auth endpoints.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Mobile | React Native 0.79, Expo 53, React Navigation v6 |
+| Styling | Styled-Components v6 |
+| Backend | Node.js 18, Express v4 |
+| Database | MongoDB Atlas, Mongoose v7 |
+| Auth | JWT v9, bcryptjs v2 |
+| Email | Nodemailer v7 (Gmail) |
+| AI | Google Gemini 2.0 Flash / 2.5 Flash (native fetch) |
+| Security | express-rate-limit, helmet |
+
+---
+
+## Known Limitations
+
+**LLM math reliability:** Using a generative model for deterministic drug dosage calculations is architecturally risky — LLMs can hallucinate arithmetic. The correct production architecture would use a deterministic JavaScript calculation engine for the math, with the LLM used only for medication validation and contraindication summarization.
+
+**Monolithic backend:** `backend/server.js` is ~1,000 lines combining routes, auth, models, and the AI controller. A production version would separate these into `/routes`, `/controllers`, `/services`, and `/models`.
+
+**State management:** The frontend passes `assessmentData` via prop-drilling through the questionnaire flow rather than a dedicated state manager like Zustand or Redux.
+
+---
+
+## Running Locally
+
+**Prerequisites:** Node.js 18+, MongoDB Atlas cluster, Google AI Studio API key, Expo CLI
+
 ```bash
+# Backend
 cd backend
+cp .env.example .env
+# Fill in your credentials
 npm install
 npm start
-```
 
-### Mobile App Setup  
-```bash
+# Mobile
 cd mobile
 npm install
 npx expo start
 ```
 
-## 🔧 Configuration
+---
 
-The application uses a `.env` file in the project root:
+## Note
 
-```env
-# Database
-MONGO_URI=your_mongodb_connection_string
-
-# Authentication
-JWT_SECRET=your_jwt_secret_key
-
-# Email Service
-EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_app_password
-EMAIL_SERVICE=gmail
-
-# AI Services
-GEMINI_API_KEY=your_primary_gemini_api_key
-GEMINI_FALLBACK_API_KEY=your_fallback_gemini_api_key
-
-# Server  
-PORT=3001
-```
-
-### Get Gemini API Keys
-1. Visit [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Create two API keys (primary and fallback)
-3. Add them to your `.env` file
-
-## 📋 API Endpoints
-
-### Authentication
-- `POST /api/auth/signup` - Create account with verification
-- `POST /api/auth/verify-signup` - Verify email code
-- `POST /api/auth/login` - User login
-- `POST /api/auth/request-password-reset` - Password reset request
-- `POST /api/auth/reset-password` - Complete password reset
-
-### User Management
-- `GET /api/user/profile` - Get user profile
-- `PUT /api/user/profile` - Update user profile
-- `DELETE /api/user/profile` - Delete account
-
-### Medical Services
-- `POST /api/calculate-dosage` - AI dosage calculation
-- `POST /api/history` - Save assessment history
-- `GET /api/history` - Retrieve assessment history
-
-### System
-- `GET /api/health` - Health check
-
-## 🔒 Security Features
-
-- **Rate Limiting**: Prevents API abuse
-- **Helmet.js**: Security headers
-- **CORS Protection**: Cross-origin request handling
-- **Input Validation**: All inputs sanitized and validated
-- **JWT Expiration**: Automatic token expiry
-- **Audit Logging**: Comprehensive activity tracking
-- **Password Strength**: Enforced strong passwords
-
-## 🎯 Medical Assessment Flow
-
-1. **Medication Selection** - Choose from comprehensive medication list
-2. **Prescription Verification** - Validate prescription status
-3. **Medical History** - Previous medication experience
-4. **Side Effects** - Track adverse reactions
-5. **Current Symptoms** - Assess present condition
-6. **Vital Information** - Mood, sleep, activity level
-7. **Recent Medications** - 24-hour medication history
-8. **Dietary Factors** - Last meal timing
-9. **AI Analysis** - Comprehensive dosage calculation
-10. **Results & Recommendations** - Evidence-based guidance
-11. **History Saving** - Automatic record keeping
-
-## 🛠️ Development
-
-### Code Structure
-- **Clean Architecture** with separation of concerns
-- **TypeScript** for type safety
-- **ESLint + Prettier** for code formatting
-- **Professional Error Handling** throughout
-- **Comprehensive Logging** for debugging
-
-### Testing
-The application includes comprehensive error handling and logging for production monitoring.
-
-## 🏥 Medical Compliance
-
-- **HIPAA-Compliant** data handling
-- **Audit Trails** for all medical interactions
-- **Evidence-Based** AI recommendations
-- **Professional Medical** disclaimers and safety warnings
-- **Secure Data** encryption and storage
-
-## 📱 Supported Platforms
-
-- **iOS**: Native iOS app via Expo
-- **Android**: Native Android app via Expo
-- **Web**: Next.js web application (planned)
-
-## 📝 License
-
-This project is proprietary and confidential. All rights reserved.
-
-## 🤝 Support
-
-For technical support or questions, please contact the development team.
-
-Simple, clean, and functional.
-
-
-## Data Base Configuration
-
-whenever your IP changes just run ./update-ip.sh
+This is a sanitized portfolio version of a client project. Proprietary branding, client-specific business logic, and identifying information have been removed. The authentication system, AI integration architecture, and dynamic form engine represent my own engineering work.

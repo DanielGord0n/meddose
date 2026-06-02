@@ -1,7 +1,7 @@
 {
-  "name": "aptamer-backend",
+  "name": "meddose-backend",
   "version": "1.0.0",
-  "description": "Backend API for Aptamer Therapeutic App",
+  "description": "Backend API for MedDose App",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

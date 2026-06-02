@@ -1,1 +1,0 @@
-export { ScreenDaily } from "./ScreenDaily";

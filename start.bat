@@ -1,7 +1,7 @@
 @echo off
 echo.
 echo =====================================
-echo   Aptamer Therapeutic Platform
+echo   MedDose Platform
 echo =====================================
 echo.
 echo Web app running at: http://localhost:3000
@@ -35,6 +35,6 @@ echo 3. Start backend:
 echo     npm run dev
 echo 4. Check API at:
 echo     http://localhost:5000/
-echo     (You should see "aptamer API is working")
+echo     (You should see "MedDose API is working")
 echo.
 pause

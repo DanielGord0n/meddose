@@ -56,7 +56,7 @@ export const PrivacyPolicyScreen: React.FC<PrivacyPolicyScreenProps> = ({ onAcce
         </Text>
         <Text style={styles.sectionTitle}>7. Your Rights</Text>
         <Text style={styles.paragraph}>
-          You have the right to access, update, or delete your personal information. Contact us at support@aptamer-therapeutic.com for any privacy-related requests.
+          You have the right to access, update, or delete your personal information. Contact us at support@meddose.app for any privacy-related requests.
         </Text>
         <Text style={styles.sectionTitle}>8. Children's Privacy</Text>
         <Text style={styles.paragraph}>

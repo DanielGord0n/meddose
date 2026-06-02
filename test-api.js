@@ -1,8 +1,8 @@
 // Test script to verify the authentication API
 const testAPI = async () => {
-  const baseURL = 'http://192.168.1.130:3001/api';
+  const baseURL = 'http://localhost:3001/api';
   
-  console.log('Testing Aptamer Authentication API...\n');
+  console.log('Testing MedDose Authentication API...\n');
   
   // Test 1: Health check
   try {

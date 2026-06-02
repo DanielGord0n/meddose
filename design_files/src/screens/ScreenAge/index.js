@@ -1,1 +1,0 @@
-export { ScreenAge } from "./ScreenAge";

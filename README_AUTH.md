@@ -1,4 +1,4 @@
-# Aptamer Therapeutic App - Authentication Setup
+# MedDose App - Authentication Setup
 
 This implementation includes a complete login/signup system based on the Figma designs.
 
@@ -29,7 +29,7 @@ The backend is now running successfully on port 3001 with:
 - ✅ Authentication endpoints configured
 - ✅ CORS enabled for mobile app
 
-**Server Status**: Running on `http://192.168.1.130:3001`
+**Server Status**: Running on `http://localhost:3001`
 
 ### Mobile App Setup
 
@@ -38,7 +38,7 @@ The backend is now running successfully on port 3001 with:
 cd mobile
 ```
 
-2. The API URL is already configured for your IP: `http://192.168.1.130:3001/api`
+2. The API URL is already configured for your IP: `http://localhost:3001/api`
 
 3. Start the mobile app:
 ```bash
@@ -50,12 +50,12 @@ npm start
 ### 1. Backend API Test
 With the server running, test the health endpoint:
 ```bash
-curl http://192.168.1.130:3001/api/health
+curl http://localhost:3001/api/health
 ```
 
 Expected response:
 ```json
-{"status":"OK","message":"Aptamer API is running"}
+{"status":"OK","message":"MedDose API is running"}
 ```
 
 ### 2. Full Authentication Flow Test

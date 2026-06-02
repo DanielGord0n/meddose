@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "Starting Aptamer Backend Server..."
+echo "Starting MedDose Backend Server..."
 echo "==============================="
 
 # Check if we're in the right directory
